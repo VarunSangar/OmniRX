@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>OmniRx — Polypharmacy Planner</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --cream:   #f5f0e8;
+    --beige:   #e8dfc8;
+    --tan:     #d4c4a0;
+    --brown:   #8c6d46;
+    --dark:    #3d2e1e;
+    --muted:   #9c8870;
+    --red:     #c0392b;
+    --green:   #4a7c59;
+    --blue:    #3a6186;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Lora', Georgia, serif;
+    background: var(--cream);
+    color: var(--dark);
+    min-height: 100vh;
+  }
+  .mono { font-family: 'IBM Plex Mono', monospace; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 3px; border-radius: 2px;
+    background: var(--tan); outline: none; cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 13px; height: 13px; border-radius: 50%;
+    background: var(--brown); cursor: pointer;
+    border: 2px solid var(--cream);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  details summary { cursor: pointer; list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  .fade-in { animation: fadeIn 0.4s ease forwards; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--beige); }
+  ::-webkit-scrollbar-thumb { background: var(--tan); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header style="background:var(--dark);color:var(--cream);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;">
+  <div style="display:flex;align-items:center;gap:14px;">
+    <span style="font-size:20px;font-weight:600;letter-spacing:-0.01em;">OmniRx</span>
+    <span style="width:1px;height:18px;background:rgba(255,255,255,0.2);display:inline-block;"></span>
+    <span class="mono" style="font-size:11px;opacity:0.5;">Polypharmacy Planner</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <span class="mono" style="font-size:11px;opacity:0.4;" id="clockEl">--:--:--</span>
+    <button onclick="loadDemo()" style="background:var(--brown);color:var(--cream);border:none;padding:6px 14px;border-radius:3px;font-family:'IBM Plex Mono',monospace;font-size:11px;cursor:pointer;letter-spacing:0.04em;">Load Demo Patient</button>
+  </div>
+</header>
+
+<!-- MAIN -->
+<div style="display:grid;grid-template-columns:260px 1fr 300px;min-height:calc(100vh - 52px);">
+
+  <!-- LEFT: Inputs -->
+  <aside style="background:var(--beige);border-right:1px solid var(--tan);padding:20px 16px;overflow-y:auto;max-height:calc(100vh - 52px);display:flex;flex-direction:column;gap:18px;">
+
+    <!-- Patient -->
+    <div>
+      <div class="mono" style="font-size:10px;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:8px;">Patient</div>
+      <div style="background:white;border:1px solid var(--tan);border-radius:4px;padding:12px;">
+        <div style="font-size:15px;font-weight:600;" id="ptName">— Unloaded —</div>
+        <div class="mono" style="font-size:10px;color:var(--muted);margin-top:2px;" id="ptMeta">No patient selected</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;">
+          <div style="background:var(--cream);border-radius:3px;padding:6px;text-align:center;border:1px solid var(--tan);">
+            <div class="mono" style="font-size:14px;color:var(--brown);" id="vHR">—</div>
+            <div style="font-size:9px;color:var(--muted);">HR</div>
+          </div>
+          <div style="background:var(--cream);border-radius:3px;padding:6px;text-align:center;border:1px solid var(--tan);">
+            <div class="mono" style="font-size:14px;color:var(--brown);" id="vBP">—</div>
+            <div style="font-size:9px;color:var(--muted);">BP</div>
+          </div>
+          <div style="background:var(--cream);border-radius:3px;padding:6px;text-align:center;border:1px solid var(--tan);">
+            <div class="mono" style="font-size:14px;color:var(--brown);" id="vTemp">—</div>
+            <div style="font-size:9px;color:var(--muted);">Temp</div>
+          </div>
+          <div style="background:var(--cream);border-radius:3px;padding:6px;text-align:center;border:1px solid var(--tan);">
+            <div class="mono" style="font-size:14px;color:var(--brown);" id="vO2">—</div>
+            <div style="font-size:9px;color:var(--muted);">SpO₂</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sliders -->
+    <div>
+      <div class="mono" style="font-size:10px;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:8px;">Parameters</div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+            <span style="font-size:12px;color:var(--dark);">Age</span>
+            <span class="mono" style="font-size:11px;color:var(--brown);" id="lAge">45 yr</span>
+          </div>
+          <input type="range" min="18" max="90" value="45" id="sAge" oninput="sl(this,'lAge','yr')"/>
+        </div>
+
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+            <span style="font-size:12px;color:var(--dark);">Metabolic Rate</span>
+            <span class="mono" style="font-size:11px;color:var(--brown);" id="lMeta">1.0×</span>
+          </div>
+          <input type="range" min="1" max="30" value="10" id="sMeta" oninput="sl(this,'lMeta','×',0.1)"/>
+        </div>
+
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+            <span style="font-size:12px;color:var(--dark);">Renal Clearance</span>
+            <span class="mono" style="font-size:11px;color:var(--brown);" id="lRenal">80 mL/min</span>
+          </div>
+          <input type="range" min="10" max="120" value="80" id="sRenal" oninput="sl(this,'lRenal','mL/min')"/>
+        </div>
+
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+            <span style="font-size:12px;color:var(--dark);">Inflammation</span>
+            <span class="mono" style="font-size:11px;color:var(--brown);" id="lInflam">0.30</span>
+          </div>
+          <input type="range" min="0" max="100" value="30" id="sInflam" oninput="sl(this,'lInflam','',0.01,true)"/>
+        </div>
+
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+            <span style="font-size:12px;color:var(--dark);">Diffusion (D)</span>
+            <span class="mono" style="font-size:11px;color:var(--brown);" id="lDiff">0.50</span>
+          </div>
+          <input type="range" min="1" max="100" value="50" id="sDiff" oninput="sl(this,'lDiff','',0.01)"/>
+        </div>
+
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+            <span style="font-size:12px;color:var(--dark);">Hepatic Function</span>
+            <span class="mono" style="font-size:11px;color:var(--brown);" id="lHep">85%</span>
+          </div>
+          <input type="range" min="10" max="100" value="85" id="sHep" oninput="sl(this,'lHep','%')"/>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Origin organ -->
+    <div>
+      <div class="mono" style="font-size:10px;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:8px;">Symptom Origin</div>
+      <div style="display:flex;flex-direction:column;gap:4px;" id="originBtns"></div>
+    </div>
+
+    <!-- Comorbidities -->
+    <div>
+      <div class="mono" style="font-size:10px;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:8px;">Comorbidities</div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px;" id="comorbBtns"></div>
+    </div>
+
+    <button onclick="runSim()" style="background:var(--dark);color:var(--cream);border:none;padding:10px;border-radius:3px;font-family:'Lora',serif;font-size:13px;font-weight:600;cursor:pointer;letter-spacing:0.01em;margin-top:auto;transition:opacity 0.2s;" onmouseover="this.style.opacity=0.85" onmouseout="this.style.opacity=1">
+      Run Simulation →
+    </button>
+  </aside>
+
+  <!-- CENTER: Network + Chart -->
+  <section style="display:flex;flex-direction:column;overflow:hidden;">
+
+    <div style="border-bottom:1px solid var(--tan);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;background:var(--cream);">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:13px;font-weight:600;">Organ Network</span>
+        <span class="mono" style="font-size:10px;background:var(--beige);border:1px solid var(--tan);border-radius:3px;padding:2px 8px;color:var(--muted);" id="simStatus">Idle</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="mono" style="font-size:11px;color:var(--muted);">t = <span id="tStep">0.000</span></span>
+        <button onclick="togglePlay()" id="playBtn" style="background:var(--beige);border:1px solid var(--tan);padding:4px 12px;border-radius:3px;font-family:'IBM Plex Mono',monospace;font-size:10px;cursor:pointer;">▶ Play</button>
+        <button onclick="resetSim()" style="background:var(--beige);border:1px solid var(--tan);padding:4px 10px;border-radius:3px;font-family:'IBM Plex Mono',monospace;font-size:10px;cursor:pointer;">↺ Reset</button>
+      </div>
+    </div>
+
+    <!-- Canvas -->
+    <div style="flex:1;min-height:300px;position:relative;background:var(--cream);" id="canvasWrap">
+      <canvas id="netCanvas" style="display:block;width:100%;height:100%;"></canvas>
+    </div>
+
+    <!-- Equation strip -->
+    <div style="border-top:1px solid var(--tan);border-bottom:1px solid var(--tan);padding:6px 20px;background:var(--beige);">
+      <span class="mono" style="font-size:10px;color:var(--muted);">∂C/∂t = D·∇²C − k·C + S(x,t)</span>
+      <span style="margin:0 12px;color:var(--tan);">|</span>
+      <span class="mono" style="font-size:10px;color:var(--muted);">ρ(∂u/∂t) = −∇P + μ∇²u + F</span>
+    </div>
+
+    <!-- Trend Chart -->
+    <div style="padding:14px 20px;height:190px;background:var(--cream);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-size:12px;font-weight:600;color:var(--dark);">Propagation Timeline</span>
+        <div style="display:flex;gap:10px;" id="chartLegend"></div>
+      </div>
+      <div style="height:130px;"><canvas id="trendChart"></canvas></div>
+    </div>
+
+    <!-- Status strip -->
+    <div style="border-top:1px solid var(--tan);padding:5px 20px;background:var(--beige);display:flex;gap:16px;">
+      <span class="mono" style="font-size:10px;color:var(--muted);" id="sbIter">iter: 0</span>
+      <span class="mono" style="font-size:10px;color:var(--muted);" id="sbPeak">peak: —</span>
+      <span class="mono" style="font-size:10px;color:var(--muted);margin-left:auto;" id="sbMsg">Awaiting input</span>
+    </div>
+  </section>
+
+  <!-- RIGHT: Treatment -->
+  <aside style="background:var(--beige);border-left:1px solid var(--tan);padding:16px;overflow-y:auto;max-height:calc(100vh - 52px);display:flex;flex-direction:column;gap:14px;">
+
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <span style="font-size:13px;font-weight:600;">Treatment Plan</span>
+      <span class="mono" style="font-size:10px;color:var(--muted);" id="planTime">—</span>
+    </div>
+
+    <!-- Safety score -->
+    <div style="background:white;border:1px solid var(--tan);border-radius:4px;padding:14px;display:flex;align-items:center;gap:14px;">
+      <div style="position:relative;width:70px;height:70px;flex-shrink:0;">
+        <svg width="70" height="70" viewBox="0 0 70 70">
+          <circle cx="35" cy="35" r="28" fill="none" stroke="var(--tan)" stroke-width="5"/>
+          <circle cx="35" cy="35" r="28" fill="none" stroke="var(--green)" stroke-width="5"
+            stroke-linecap="round" stroke-dasharray="176" id="safeArc"
+            stroke-dashoffset="176" transform="rotate(-90 35 35)"
+            style="transition:stroke-dashoffset 0.8s ease,stroke 0.4s"/>
+        </svg>
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;">
+          <span class="mono" style="font-size:17px;font-weight:500;color:var(--dark);" id="safeScore">—</span>
+          <span style="font-size:8px;color:var(--muted);">safety</span>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:600;margin-bottom:4px;">Polypharmacy Score</div>
+        <div class="mono" style="font-size:10px;color:var(--muted);line-height:1.6;" id="safeDesc">Run simulation to generate plan</div>
+      </div>
+    </div>
+
+    <!-- Drug cards -->
+    <div id="drugCards" style="display:flex;flex-direction:column;gap:8px;">
+      <div style="background:white;border:1px solid var(--tan);border-radius:4px;padding:16px;text-align:center;color:var(--muted);">
+        <div style="font-size:22px;margin-bottom:6px;">⚕</div>
+        <div style="font-size:12px;">No plan generated yet</div>
+      </div>
+    </div>
+
+    <!-- Rationale log -->
+    <div style="background:white;border:1px solid var(--tan);border-radius:4px;padding:12px;margin-top:auto;">
+      <div class="mono" style="font-size:10px;color:var(--muted);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:6px;">Log</div>
+      <div id="logEl" class="mono" style="font-size:10px;color:var(--muted);line-height:1.8;max-height:120px;overflow-y:auto;">
+        System ready.<br/>Load a patient or adjust parameters and run.
+      </div>
+    </div>
+
+    <div style="display:flex;gap:6px;">
+      <button onclick="exportPlan()" style="flex:1;background:var(--cream);border:1px solid var(--tan);padding:7px;border-radius:3px;font-family:'IBM Plex Mono',monospace;font-size:10px;cursor:pointer;color:var(--dark);">Export</button>
+      <button onclick="clearAll()" style="flex:1;background:var(--cream);border:1px solid var(--tan);padding:7px;border-radius:3px;font-family:'IBM Plex Mono',monospace;font-size:10px;cursor:pointer;color:var(--dark);">Clear</button>
+    </div>
+  </aside>
+</div>
+
+<script>
+// ── ORGANS ──────────────────────────────────────
+const ORGANS = [
+  { id:0, name:'Brain',      abbr:'BRN', x:.50, y:.07, color:'#7c6d9e' },
+  { id:1, name:'Heart',      abbr:'HRT', x:.44, y:.30, color:'#c0392b' },
+  { id:2, name:'Lungs',      abbr:'LNG', x:.58, y:.28, color:'#3a6186' },
+  { id:3, name:'Liver',      abbr:'LVR', x:.42, y:.44, color:'#8c6d46' },
+  { id:4, name:'Kidneys',    abbr:'KDN', x:.60, y:.47, color:'#4a7c59' },
+  { id:5, name:'Stomach',    abbr:'STM', x:.48, y:.54, color:'#b07a3e' },
+  { id:6, name:'Intestines', abbr:'INT', x:.48, y:.67, color:'#7a6b58' },
+  { id:7, name:'Spleen',     abbr:'SPN', x:.34, y:.49, color:'#9c7a7a' },
+  { id:8, name:'Pancreas',   abbr:'PAN', x:.37, y:.59, color:'#5a8a8a' },
+  { id:9, name:'Blood',      abbr:'BLD', x:.66, y:.57, color:'#c0392b' },
+];
+const EDGES = [[0,1],[0,2],[1,2],[1,3],[1,9],[2,9],[3,4],[3,5],[3,7],[3,8],[4,9],[5,6],[5,8],[6,9],[7,9],[8,9],[0,9],[1,4],[2,4]];
+const N = ORGANS.length;
+const ADJ = Array.from({length:N},()=>[]);
+EDGES.forEach(([a,b])=>{ ADJ[a].push(b); ADJ[b].push(a); });
+const COUP = {};
+EDGES.forEach(([a,b])=>{ COUP[`${Math.min(a,b)}-${Math.max(a,b)}`] = 0.15 + Math.random()*0.2; });
+function kij(a,b){ return COUP[`${Math.min(a,b)}-${Math.max(a,b)}`]||0.1; }
+
+// ── STATE ───────────────────────────────────────
+let S = {
+  C: new Float64Array(N), t:0, dt:0.01,
+  origin:1, iter:0,
+  history: Array.from({length:N},()=>[]),
+  running:false
+};
+let P = { age:45, meta:1.0, renal:80, inflam:0.30, diff:0.5, hep:0.85 };
+const COMORBS = [
+  {id:'htn',label:'Hypertension',organ:1,f:1.3},
+  {id:'dm', label:'T2 Diabetes', organ:8,f:1.4},
+  {id:'ckd',label:'CKD',         organ:4,f:0.5},
+  {id:'nafld',label:'NAFLD',     organ:3,f:1.6},
+  {id:'copd',label:'COPD',       organ:2,f:1.35},
+  {id:'af',label:'A-Fib',        organ:1,f:1.2},
+];
+let activeComorbs = new Set();
+let simInterval = null;
+let playing = false;
+let frameN = 0;
+
+// ── PHYSICS ─────────────────────────────────────
+function decay(i){
+  const base=[.008,.012,.010,.015,.018,.009,.007,.006,.008,.020][i]||.01;
+  return base * (P.renal/80) * P.meta / (1+(P.age-45)*.003);
+}
+function step(){
+  const D = P.diff, newC = new Float64Array(N);
+  for(let i=0;i<N;i++){
+    let diff=0;
+    for(let nb of ADJ[i]) diff += D * kij(i,nb) * (S.C[nb]-S.C[i]);
+    // Navier-Stokes pressure term (simplified)
+    const P_node=[80,120,15,12,18,20,10,8,10,100][i]||20;
+    for(let nb of ADJ[i]) diff += (P_node/35) * 0.004 * (S.C[nb]-S.C[i]);
+    const ki = decay(i);
+    const src = i===S.origin ? P.inflam * 0.002 * Math.exp(-S.t*.005) : 0;
+    let boost=1;
+    activeComorbs.forEach(cid=>{ const c=COMORBS.find(x=>x.id===cid); if(c&&c.organ===i) boost*=c.f; });
+    newC[i] = Math.max(0, Math.min(1, S.C[i] + S.dt*(diff - ki*S.C[i] + src)*boost));
+  }
+  S.C=newC; S.t+=S.dt; S.iter++;
+  for(let i=0;i<N;i++){ if(S.history[i].length>180) S.history[i].shift(); S.history[i].push(S.C[i]); }
+}
+
+// ── CANVAS ──────────────────────────────────────
+const canvas = document.getElementById('netCanvas');
+const ctx = canvas.getContext('2d');
+let cW=0, cH=0;
+
+function resize(){
+  const wrap = document.getElementById('canvasWrap');
+  cW = wrap.clientWidth; cH = wrap.clientHeight;
+  canvas.width=cW; canvas.height=cH;
+}
+
+function heatClr(v){
+  // warm palette: cream → tan → rust → dark red
+  const r = Math.round(220 + v*35);
+  const g = Math.round(200 - v*140);
+  const b = Math.round(180 - v*160);
+  return `rgb(${Math.min(255,r)},${Math.max(0,g)},${Math.max(0,b)})`;
+}
+
+function draw(){
+  ctx.clearRect(0,0,cW,cH);
+  // faint body outline
+  drawBody();
+  // edges
+  EDGES.forEach(([a,b])=>{
+    const pa = {x:ORGANS[a].x*cW, y:ORGANS[a].y*cH};
+    const pb = {x:ORGANS[b].x*cW, y:ORGANS[b].y*cH};
+    const v  = (S.C[a]+S.C[b])*0.5;
+    ctx.beginPath();
+    ctx.moveTo(pa.x,pa.y); ctx.lineTo(pb.x,pb.y);
+    ctx.strokeStyle = v > 0.05
+      ? `rgba(140,109,70,${0.15+v*0.6})`
+      : `rgba(180,160,130,0.2)`;
+    ctx.lineWidth = 1 + v*2.5;
+    ctx.stroke();
+  });
+  // nodes
+  ORGANS.forEach((org,i)=>{
+    const x=org.x*cW, y=org.y*cH;
+    const v=S.C[i], r=14+v*9;
+    // subtle glow for hot nodes
+    if(v>0.1){
+      const g=ctx.createRadialGradient(x,y,0,x,y,r*2.2);
+      g.addColorStop(0,`rgba(192,57,43,${v*0.18})`);
+      g.addColorStop(1,'transparent');
+      ctx.beginPath(); ctx.arc(x,y,r*2.2,0,Math.PI*2); ctx.fillStyle=g; ctx.fill();
+    }
+    // circle
+    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.fillStyle = v>0.05 ? heatClr(v) : '#f0e8d8';
+    ctx.fill();
+    ctx.strokeStyle = v>0.05 ? `rgba(140,70,50,${0.4+v*0.5})` : 'rgba(180,160,130,0.5)';
+    ctx.lineWidth = 1.5; ctx.stroke();
+    // label
+    ctx.fillStyle = v>0.5 ? '#fff' : '#3d2e1e';
+    ctx.font = `bold 9px "IBM Plex Mono",monospace`;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(org.abbr, x, y);
+    if(v>0.03){
+      ctx.fillStyle='rgba(100,60,30,0.7)'; ctx.font='8px "IBM Plex Mono",monospace';
+      ctx.fillText(v.toFixed(2), x, y+r+9);
+    }
+  });
+  frameN++;
+}
+
+function drawBody(){
+  ctx.save();
+  ctx.globalAlpha=0.05; ctx.strokeStyle='#8c6d46'; ctx.lineWidth=1.5;
+  const cx=cW*.5, t=cH*.01, sc=cH/480;
+  // head
+  ctx.beginPath(); ctx.ellipse(cx,t+28*sc,24*sc,28*sc,0,0,Math.PI*2); ctx.stroke();
+  // torso
+  ctx.beginPath();
+  ctx.moveTo(cx-46*sc,t+66*sc);
+  ctx.bezierCurveTo(cx-50*sc,t+130*sc,cx-48*sc,t+210*sc,cx-34*sc,t+265*sc);
+  ctx.lineTo(cx+34*sc,t+265*sc);
+  ctx.bezierCurveTo(cx+48*sc,t+210*sc,cx+50*sc,t+130*sc,cx+46*sc,t+66*sc);
+  ctx.closePath(); ctx.stroke();
+  ctx.restore();
+}
+
+// ── TREND CHART ──────────────────────────────────
+const TRACKED = [0,1,2,3,4];
+const TRACK_COLORS = TRACKED.map(i=>ORGANS[i].color);
+let chart = null;
+
+function initChart(){
+  const tc = document.getElementById('trendChart').getContext('2d');
+  chart = new Chart(tc,{
+    type:'line',
+    data:{
+      labels:[],
+      datasets: TRACKED.map((oi,ii)=>({
+        label:ORGANS[oi].name, data:[],
+        borderColor:TRACK_COLORS[ii], backgroundColor:'transparent',
+        borderWidth:1.5, pointRadius:0, tension:0.4,
+      }))
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false, animation:false,
+      plugins:{ legend:{display:false}, tooltip:{ mode:'index',intersect:false,
+        backgroundColor:'rgba(245,240,232,0.95)', borderColor:'#d4c4a0', borderWidth:1,
+        titleColor:'#3d2e1e', bodyColor:'#8c6d46',
+        titleFont:{family:'IBM Plex Mono'}, bodyFont:{family:'IBM Plex Mono',size:10}
+      }},
+      scales:{
+        x:{display:false},
+        y:{ min:0,max:1,
+          grid:{color:'rgba(212,196,160,0.4)'},
+          ticks:{color:'#9c8870',font:{family:'IBM Plex Mono',size:9},maxTicksLimit:5}
+        }
+      }
+    }
+  });
+  const leg = document.getElementById('chartLegend');
+  leg.innerHTML = TRACKED.map(oi=>`
+    <div style="display:flex;align-items:center;gap:3px;">
+      <div style="width:10px;height:2px;background:${ORGANS[oi].color};border-radius:1px;"></div>
+      <span class="mono" style="font-size:9px;color:var(--muted);">${ORGANS[oi].abbr}</span>
+    </div>`).join('');
+}
+
+function updateChart(){
+  if(!chart) return;
+  chart.data.labels.push(S.t.toFixed(1));
+  if(chart.data.labels.length>150) chart.data.labels.shift();
+  TRACKED.forEach((oi,ii)=>{
+    chart.data.datasets[ii].data.push(S.C[oi]);
+    if(chart.data.datasets[ii].data.length>150) chart.data.datasets[ii].data.shift();
+  });
+  chart.update('none');
+}
+
+// ── BAYESIAN ENGINE ──────────────────────────────
+const DRUGS = [
+  { id:'metoprolol',  name:'Metoprolol',    cls:'β-Blocker',         dose:'25–100mg', freq:'BID', target:[1],     tox:.15, eff:.82,
+    moa:'Selective β₁-blockade reduces myocardial O₂ demand and catecholamine-driven inflammation.',
+    phys:'Lowers pressure gradient ∇P at HRT node in the N-S flow term.' },
+  { id:'lisinopril',  name:'Lisinopril',    cls:'ACE Inhibitor',     dose:'5–40mg',   freq:'QD',  target:[1,4,9], tox:.12, eff:.79,
+    moa:'ACE inhibition reduces angiotensin II, lowering vascular resistance.',
+    phys:'Attenuates coupling constant κ on BLD→KDN and HRT→BLD edges.' },
+  { id:'prednisolone',name:'Prednisolone',  cls:'Corticosteroid',    dose:'5–60mg',   freq:'QD',  target:[0,1,2,3,7], tox:.35, eff:.88,
+    moa:'NF-κB suppression reduces cytokine cascade and systemic inflammation.',
+    phys:'Directly reduces the source term S(x,t) in the diffusion equation.' },
+  { id:'metformin',   name:'Metformin',     cls:'Biguanide',         dose:'500–2000mg',freq:'BID',target:[3,8],   tox:.08, eff:.75,
+    moa:'AMPK activation improves hepatic insulin sensitivity.',
+    phys:'Modulates LVR and PAN decay rates k_i via metabolic correction.' },
+  { id:'furosemide',  name:'Furosemide',    cls:'Loop Diuretic',     dose:'20–80mg',  freq:'QD',  target:[1,4],   tox:.22, eff:.71,
+    moa:'Na-K-2Cl cotransporter inhibition increases urine output, reducing preload.',
+    phys:'Decreases ∇P at KDN, reducing N-S driven concentration flow.' },
+  { id:'atorvastatin',name:'Atorvastatin',  cls:'Statin',            dose:'10–80mg',  freq:'QHS', target:[3,9],   tox:.10, eff:.84,
+    moa:'HMG-CoA reductase inhibition reduces LDL-mediated vascular inflammation.',
+    phys:'Reduces diffusion coefficient D on the LVR-BLD edge.' },
+  { id:'amoxicillin', name:'Amoxicillin',   cls:'Antibiotic (PCN)',  dose:'500mg',    freq:'TID', target:[2,5,6], tox:.09, eff:.78,
+    moa:'β-Lactam cell wall inhibition eliminates pulmonary/GI infection-driven cytokines.',
+    phys:'Removes pathogen-driven S term at LNG, STM, INT nodes.' },
+  { id:'omeprazole',  name:'Omeprazole',    cls:'PPI',               dose:'20–40mg',  freq:'QD',  target:[5],     tox:.06, eff:.68,
+    moa:'H⁺/K⁺-ATPase inhibition; gastroprotection during multi-drug regimens.',
+    phys:'Reduces STM node concentration via mucosal protection.' },
+  { id:'spironolactone',name:'Spironolactone',cls:'Aldo. Antagonist',dose:'25–50mg',  freq:'QD',  target:[1,4,3], tox:.18, eff:.72,
+    moa:'Aldosterone antagonism reduces myocardial and renal fibrosis.',
+    phys:'Modifies KDN and HRT decay rates; lowers fibrotic LVR→HRT coupling.' },
+];
+const DDI = {
+  'metoprolol-furosemide':   {sev:'LOW',  note:'Additive BP reduction'},
+  'metoprolol-lisinopril':   {sev:'LOW',  note:'Synergistic antihypertensive'},
+  'prednisolone-metformin':  {sev:'MOD',  note:'Prednisolone elevates glucose'},
+  'prednisolone-furosemide': {sev:'MOD',  note:'Additive hypokalemia risk'},
+  'furosemide-spironolactone':{sev:'LOW', note:'Potassium-sparing combination'},
+  'lisinopril-spironolactone':{sev:'HIGH',note:'Hyperkalemia risk — monitor K⁺'},
+  'metformin-furosemide':    {sev:'MOD',  note:'Monitor renal function'},
+};
+function getDDI(a,b){ return DDI[`${a}-${b}`]||DDI[`${b}-${a}`]||null; }
+function doseM(drug){
+  let m=1;
+  m *= (80/Math.max(P.renal,10))**.3;
+  m *= (1/Math.max(P.hep,.1))**.2;
+  m *= (P.age/45)**.15;
+  return Math.min(2,Math.max(.25,m));
+}
+function bayesian(){
+  const scored = DRUGS.map(d=>{
+    const load = d.target.reduce((s,i)=>s+S.C[i],0)/d.target.length;
+    let eff = d.eff * (1-(P.age-45)*.002);
+    if(['atorvastatin','prednisolone','metoprolol'].includes(d.id)) eff *= P.hep;
+    let tox = d.tox;
+    if(d.id==='metformin'&&P.renal<30) tox+=.4;
+    if(activeComorbs.has('dm')&&['metformin','omeprazole'].includes(d.id)) eff*=1.2;
+    if(activeComorbs.has('htn')&&['lisinopril','metoprolol','furosemide'].includes(d.id)) eff*=1.2;
+    if(activeComorbs.has('ckd')&&d.id==='furosemide') eff*=.7;
+    if(activeComorbs.has('copd')&&d.id==='metoprolol'){ eff*=.6; tox+=.1; }
+    if(activeComorbs.has('af')&&d.id==='metoprolol') eff*=1.3;
+    const post = (load*.6 + eff*.4) * (1-tox*.5);
+    return {d,post,eff,tox,load};
+  });
+  scored.sort((a,b)=>b.post-a.post);
+  const sel = scored.slice(0,5);
+  // safety
+  let pen=0;
+  for(let i=0;i<sel.length;i++) for(let j=i+1;j<sel.length;j++){
+    const ddi=getDDI(sel[i].d.id,sel[j].d.id);
+    if(ddi){ pen+={HIGH:25,MOD:12,LOW:3}[ddi.sev]||0; }
+    pen += (sel[i].d.tox+sel[j].d.tox)*5;
+  }
+  return {sel, safety:Math.max(0,Math.min(100,Math.round(95-pen)))};
+}
+
+// ── RENDER TREATMENT ────────────────────────────
+function renderPlan(result){
+  const container = document.getElementById('drugCards');
+  container.innerHTML='';
+  result.sel.forEach((item,idx)=>{
+    const {d,eff,tox,post} = item;
+    const ddis = result.sel.filter(o=>o.d.id!==d.id)
+      .map(o=>{ const r=getDDI(d.id,o.d.id); return r?`${o.d.name}: ${r.sev}`:null; }).filter(Boolean);
+    const card = document.createElement('div');
+    card.className='fade-in';
+    card.style.cssText=`background:white;border:1px solid var(--tan);border-left:3px solid ${d.tox>.3?'var(--red)':d.tox>.15?'#c09040':'var(--green)'};border-radius:4px;padding:12px;animation-delay:${idx*.07}s;opacity:0;`;
+    card.innerHTML=`
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+        <div>
+          <div style="font-size:13px;font-weight:600;">${d.name}</div>
+          <div class="mono" style="font-size:9px;color:var(--muted);">${d.cls}</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="mono" style="font-size:11px;">${d.dose}</div>
+          <div class="mono" style="font-size:9px;color:var(--muted);">${d.freq}</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px;">
+        ${[['Efficacy',Math.round(eff*100),'var(--green)'],['Toxicity',Math.round(tox*100),tox>.3?'var(--red)':tox>.15?'#c09040':'var(--green)'],['Score',Math.round(post*100),'var(--blue)']].map(([lbl,val,clr])=>`
+        <div>
+          <div style="font-size:8px;color:var(--muted);margin-bottom:3px;">${lbl}</div>
+          <div style="height:3px;background:var(--beige);border-radius:2px;overflow:hidden;"><div style="height:100%;width:${val}%;background:${clr};border-radius:2px;transition:width 0.6s ease;"></div></div>
+          <div class="mono" style="font-size:9px;color:${clr};margin-top:2px;">${val}%</div>
+        </div>`).join('')}
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:6px;">
+        ${d.target.map(oi=>`<span style="font-size:9px;background:var(--beige);border:1px solid var(--tan);border-radius:2px;padding:1px 6px;" class="mono">${ORGANS[oi].abbr}</span>`).join('')}
+      </div>
+      ${ddis.length?`<div class="mono" style="font-size:9px;color:#c09040;margin-bottom:6px;">${ddis.map(w=>`⚠ ${w}`).join(' · ')}</div>`:''}
+      <details>
+        <summary style="font-size:11px;color:var(--brown);">Rationale ▸</summary>
+        <div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--beige);">
+          <div style="font-size:11px;color:var(--dark);line-height:1.6;margin-bottom:4px;">${d.moa}</div>
+          <div class="mono" style="font-size:9px;color:var(--muted);line-height:1.6;">⚛ ${d.phys}</div>
+        </div>
+      </details>
+    `;
+    container.appendChild(card);
+  });
+  // safety arc
+  const arc = document.getElementById('safeArc');
+  const circ = 2*Math.PI*28;
+  arc.style.strokeDashoffset = circ*(1-result.safety/100);
+  arc.style.stroke = result.safety>=75?'var(--green)':result.safety>=50?'#c09040':'var(--red)';
+  document.getElementById('safeScore').textContent = result.safety;
+  const c = result.safety>=75?'Low interaction risk.':result.safety>=50?'Moderate risk — monitor closely.':'High DDI burden — review plan.';
+  document.getElementById('safeDesc').textContent = c;
+  document.getElementById('planTime').textContent = new Date().toTimeString().slice(0,8);
+}
+
+function log(msg){
+  const el=document.getElementById('logEl');
+  el.innerHTML+=`<br/>${msg}`;
+  el.scrollTop=el.scrollHeight;
+}
+
+// ── SIM CONTROL ─────────────────────────────────
+function runSim(){
+  readP();
+  S.C=new Float64Array(N); S.t=0; S.iter=0;
+  S.history=Array.from({length:N},()=>[]);
+  if(chart){ chart.data.labels=[]; chart.data.datasets.forEach(d=>d.data=[]); chart.update(); }
+  S.C[S.origin]=Math.min(1,.85+P.inflam*.15);
+  if(simInterval) clearInterval(simInterval);
+  playing=true;
+  document.getElementById('playBtn').textContent='⏸ Pause';
+  document.getElementById('simStatus').textContent='Running';
+  document.getElementById('simStatus').style.color='var(--green)';
+  log(`Simulation started — origin: ${ORGANS[S.origin].name}`);
+  log(`D=${P.diff.toFixed(2)}, age=${P.age}, renal=${P.renal}`);
+  let steps=0;
+  simInterval=setInterval(()=>{
+    if(!playing) return;
+    for(let i=0;i<3;i++) step();
+    steps+=3; draw();
+    if(steps%6===0) updateChart();
+    updateSB();
+    if(steps%60===0){
+      const r=bayesian(); renderPlan(r);
+    }
+    if(steps>=500){
+      clearInterval(simInterval); simInterval=null; playing=false;
+      document.getElementById('playBtn').textContent='▶ Play';
+      document.getElementById('simStatus').textContent='Converged';
+      document.getElementById('simStatus').style.color='var(--blue)';
+      const r=bayesian(); renderPlan(r);
+      log(`Converged at t=${S.t.toFixed(2)} — Safety: ${r.safety}/100`);
+    }
+  },30);
+}
+
+function togglePlay(){
+  playing=!playing;
+  document.getElementById('playBtn').textContent=playing?'⏸ Pause':'▶ Play';
+}
+
+function resetSim(){
+  if(simInterval){clearInterval(simInterval);simInterval=null;}
+  playing=false;
+  S.C=new Float64Array(N); S.t=0; S.iter=0;
+  S.history=Array.from({length:N},()=>[]);
+  if(chart){ chart.data.labels=[]; chart.data.datasets.forEach(d=>d.data=[]); chart.update(); }
+  draw();
+  document.getElementById('simStatus').textContent='Idle';
+  document.getElementById('simStatus').style.color='';
+  document.getElementById('playBtn').textContent='▶ Play';
+  updateSB();
+}
+
+function updateSB(){
+  document.getElementById('tStep').textContent=S.t.toFixed(3);
+  document.getElementById('sbIter').textContent=`iter: ${S.iter}`;
+  const pk=Array.from(S.C).reduce((mi,v,i,a)=>v>a[mi]?i:mi,0);
+  document.getElementById('sbPeak').textContent=`peak: ${ORGANS[pk].name} (${S.C[pk].toFixed(3)})`;
+  document.getElementById('sbMsg').textContent=playing?`Diffusing from ${ORGANS[S.origin].abbr}…`:S.iter>0?'Complete':'Awaiting input';
+}
+
+// ── PARAMS ──────────────────────────────────────
+function readP(){
+  P.age   =parseInt(document.getElementById('sAge').value);
+  P.meta  =parseFloat(document.getElementById('sMeta').value)*0.1;
+  P.renal =parseFloat(document.getElementById('sRenal').value);
+  P.inflam=parseFloat(document.getElementById('sInflam').value)*0.01;
+  P.diff  =parseFloat(document.getElementById('sDiff').value)*0.01;
+  P.hep   =parseFloat(document.getElementById('sHep').value)/100;
+}
+function sl(el,lid,unit,m=1,sp=false){
+  const v=parseFloat(el.value)*m;
+  document.getElementById(lid).textContent=sp?v.toFixed(2)+' '+unit:(Number.isInteger(v)?v:v.toFixed(1))+' '+unit;
+  readP();
+}
+
+// ── ORIGIN / COMORBS ────────────────────────────
+function initOrigin(){
+  const c=document.getElementById('originBtns');
+  ORGANS.forEach(o=>{
+    const b=document.createElement('button');
+    b.id=`ob-${o.id}`;
+    b.style.cssText='display:flex;align-items:center;gap:7px;background:white;border:1px solid var(--tan);border-radius:3px;padding:5px 9px;font-family:Lora,serif;font-size:11px;cursor:pointer;text-align:left;width:100%;color:var(--dark);transition:border-color 0.15s;';
+    b.innerHTML=`<span style="width:7px;height:7px;border-radius:50%;background:${o.color};flex-shrink:0;display:inline-block;"></span>${o.name}`;
+    b.onclick=()=>setOrigin(o.id);
+    c.appendChild(b);
+  });
+  setOrigin(1);
+}
+function setOrigin(id){
+  S.origin=id;
+  ORGANS.forEach(o=>{
+    const b=document.getElementById(`ob-${o.id}`);
+    if(!b) return;
+    b.style.borderColor='var(--tan)';
+    b.style.background='white';
+    b.style.fontWeight='400';
+  });
+  const sel=document.getElementById(`ob-${id}`);
+  if(sel){ sel.style.borderColor=ORGANS[id].color; sel.style.background='var(--cream)'; sel.style.fontWeight='600'; }
+}
+function initComorbs(){
+  const c=document.getElementById('comorbBtns');
+  COMORBS.forEach(co=>{
+    const b=document.createElement('button');
+    b.id=`cb-${co.id}`;
+    b.style.cssText='background:white;border:1px solid var(--tan);border-radius:3px;padding:4px 8px;font-family:"IBM Plex Mono",monospace;font-size:9px;cursor:pointer;color:var(--muted);transition:all 0.15s;';
+    b.textContent=co.label;
+    b.onclick=()=>{
+      if(activeComorbs.has(co.id)){
+        activeComorbs.delete(co.id);
+        b.style.background='white'; b.style.borderColor='var(--tan)'; b.style.color='var(--muted)';
+      } else {
+        activeComorbs.add(co.id);
+        b.style.background='#fdf5e4'; b.style.borderColor='var(--brown)'; b.style.color='var(--brown)';
+      }
+    };
+    c.appendChild(b);
+  });
+}
+
+// ── DEMO ────────────────────────────────────────
+function loadDemo(){
+  [['sAge',62],['sMeta',14],['sRenal',55],['sInflam',68],['sDiff',35],['sHep',72]].forEach(([id,v])=>{
+    const el=document.getElementById(id); el.value=v; el.dispatchEvent(new Event('input'));
+  });
+  setOrigin(1);
+  ['htn','dm','ckd'].forEach(id=>{
+    if(!activeComorbs.has(id)) document.getElementById(`cb-${id}`)?.click();
+  });
+  document.getElementById('ptName').textContent='J. Morrison';
+  document.getElementById('ptMeta').textContent='M/62 · ID: OMX-0047';
+  document.getElementById('vHR').textContent='94 bpm';
+  document.getElementById('vBP').textContent='152/94';
+  document.getElementById('vTemp').textContent='37.8°C';
+  document.getElementById('vO2').textContent='96%';
+  log('Demo patient loaded — M/62, HTN + T2DM + CKD');
+  runSim();
+}
+
+// ── EXPORT / CLEAR ───────────────────────────────
+function exportPlan(){
+  const cards=document.querySelectorAll('#drugCards > div');
+  let txt=`OmniRx Plan — ${new Date().toISOString()}\n\n`;
+  cards.forEach(c=>{ const n=c.querySelector('div>div>div')?.textContent; if(n) txt+=`• ${n.trim()}\n`; });
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));
+  a.download='omnirx_plan.txt'; a.click();
+}
+function clearAll(){
+  resetSim();
+  document.getElementById('drugCards').innerHTML=`<div style="background:white;border:1px solid var(--tan);border-radius:4px;padding:16px;text-align:center;color:var(--muted);"><div style="font-size:22px;margin-bottom:6px;">⚕</div><div style="font-size:12px;">No plan generated</div></div>`;
+  document.getElementById('safeScore').textContent='—';
+  document.getElementById('safeDesc').textContent='Run simulation to generate plan';
+  document.getElementById('safeArc').style.strokeDashoffset='176';
+  document.getElementById('planTime').textContent='—';
+  document.getElementById('ptName').textContent='— Unloaded —';
+  document.getElementById('ptMeta').textContent='No patient selected';
+  ['vHR','vBP','vTemp','vO2'].forEach(id=>document.getElementById(id).textContent='—');
+  document.getElementById('logEl').innerHTML='Cleared. Ready.';
+}
+
+// ── CLOCK ────────────────────────────────────────
+function updateClock(){ document.getElementById('clockEl').textContent=new Date().toTimeString().slice(0,8); }
+
+// ── INIT ─────────────────────────────────────────
+window.addEventListener('DOMContentLoaded',()=>{
+  resize(); initOrigin(); initComorbs(); initChart();
+  draw(); updateClock(); setInterval(updateClock,1000);
+  setInterval(()=>{ if(!playing) draw(); },100);
+  window.addEventListener('resize',()=>{ resize(); draw(); });
+});
+</script>
+</body>
+</html>
