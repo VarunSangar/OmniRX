@@ -3,775 +3,1761 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>OmniRx — Polypharmacy Planner</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<title>OmniRx — Drug Intelligence System</title>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
 <style>
-  :root {
-    --cream:   #f5f0e8;
-    --beige:   #e8dfc8;
-    --tan:     #d4c4a0;
-    --brown:   #8c6d46;
-    --dark:    #3d2e1e;
-    --muted:   #9c8870;
-    --red:     #c0392b;
-    --green:   #4a7c59;
-    --blue:    #3a6186;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: 'Lora', Georgia, serif;
-    background: var(--cream);
-    color: var(--dark);
-    min-height: 100vh;
-  }
-  .mono { font-family: 'IBM Plex Mono', monospace; }
-  input[type=range] {
-    -webkit-appearance: none; appearance: none;
-    width: 100%; height: 3px; border-radius: 2px;
-    background: var(--tan); outline: none; cursor: pointer;
-  }
-  input[type=range]::-webkit-slider-thumb {
-    -webkit-appearance: none; appearance: none;
-    width: 13px; height: 13px; border-radius: 50%;
-    background: var(--brown); cursor: pointer;
-    border: 2px solid var(--cream);
-    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
-  }
-  details summary { cursor: pointer; list-style: none; }
-  details summary::-webkit-details-marker { display: none; }
-  .fade-in { animation: fadeIn 0.4s ease forwards; }
-  @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
-  ::-webkit-scrollbar { width: 4px; }
-  ::-webkit-scrollbar-track { background: var(--beige); }
-  ::-webkit-scrollbar-thumb { background: var(--tan); border-radius: 2px; }
+:root {
+  --cream:   #f7f2e9;
+  --paper:   #f0e9d8;
+  --beige:   #e4d9c0;
+  --tan:     #c8b898;
+  --warm:    #b09070;
+  --brown:   #7a5c3c;
+  --dark:    #2e2216;
+  --muted:   #8a7560;
+  --faint:   #a8997e;
+  --red:     #9e3520;
+  --amber:   #b06820;
+  --green:   #3d6b47;
+  --blue:    #2d5478;
+  --white:   #fefcf8;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; }
+body {
+  font-family: 'Libre Baskerville', Georgia, serif;
+  background: var(--cream);
+  color: var(--dark);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.mono { font-family: 'JetBrains Mono', monospace; }
+
+/* scrollbar */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--beige); }
+::-webkit-scrollbar-thumb { background: var(--tan); border-radius: 3px; }
+
+/* ── HEADER ── */
+#hdr {
+  background: var(--dark);
+  color: var(--cream);
+  padding: 0 24px;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  border-bottom: 2px solid var(--brown);
+}
+#hdr-left { display: flex; align-items: center; gap: 16px; }
+#logo { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+#logo span { color: var(--tan); font-style: italic; }
+.hdr-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--warm);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border-left: 1px solid rgba(255,255,255,0.15);
+  padding-left: 16px;
+}
+.tab-btn {
+  background: none;
+  border: none;
+  color: rgba(255,255,255,0.45);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 6px 14px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: color 0.15s, border-color 0.15s;
+}
+.tab-btn.active { color: var(--cream); border-bottom-color: var(--tan); }
+.tab-btn:hover:not(.active) { color: rgba(255,255,255,0.75); }
+
+/* ── LAYOUT ── */
+#app { display: flex; flex: 1; overflow: hidden; min-height: 0; }
+
+/* ── DRUG LIST SIDEBAR ── */
+#drug-sidebar {
+  width: 240px;
+  flex-shrink: 0;
+  background: var(--paper);
+  border-right: 1px solid var(--tan);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#search-wrap {
+  padding: 12px;
+  border-bottom: 1px solid var(--beige);
+}
+#drug-search {
+  width: 100%;
+  background: var(--white);
+  border: 1px solid var(--tan);
+  border-radius: 3px;
+  padding: 7px 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--dark);
+  outline: none;
+}
+#drug-search::placeholder { color: var(--faint); }
+#drug-search:focus { border-color: var(--brown); }
+#class-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--beige);
+}
+.cls-chip {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  padding: 2px 7px;
+  border-radius: 2px;
+  border: 1px solid var(--tan);
+  background: var(--white);
+  color: var(--muted);
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  transition: all 0.12s;
+}
+.cls-chip.on { background: var(--brown); border-color: var(--brown); color: var(--cream); }
+#drug-list { overflow-y: auto; flex: 1; }
+.drug-item {
+  padding: 10px 14px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--beige);
+  transition: background 0.1s;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.drug-item:hover { background: var(--beige); }
+.drug-item.active { background: var(--beige); border-left: 3px solid var(--brown); padding-left: 11px; }
+.drug-item-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  flex-shrink: 0; margin-top: 4px;
+}
+.drug-item-name { font-size: 13px; font-weight: 700; line-height: 1.2; }
+.drug-item-cls { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--muted); margin-top: 2px; }
+
+/* ── MAIN DRUG DETAIL ── */
+#drug-detail {
+  flex: 1;
+  overflow-y: auto;
+  background: var(--cream);
+  display: flex;
+  flex-direction: column;
+}
+#detail-header {
+  padding: 24px 30px 18px;
+  border-bottom: 1px solid var(--tan);
+  background: var(--white);
+}
+.detail-name { font-size: 28px; font-weight: 700; line-height: 1.1; }
+.detail-generic { font-style: italic; color: var(--muted); font-size: 14px; margin-top: 2px; }
+.detail-tags { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  padding: 3px 9px;
+  border-radius: 2px;
+  border: 1px solid;
+}
+.tag-red    { color: var(--red);   border-color: rgba(158,53,32,0.35);  background: rgba(158,53,32,0.06); }
+.tag-amber  { color: var(--amber); border-color: rgba(176,104,32,0.35); background: rgba(176,104,32,0.06); }
+.tag-green  { color: var(--green); border-color: rgba(61,107,71,0.35);  background: rgba(61,107,71,0.06); }
+.tag-blue   { color: var(--blue);  border-color: rgba(45,84,120,0.35);  background: rgba(45,84,120,0.06); }
+.tag-brown  { color: var(--brown); border-color: rgba(122,92,60,0.35);  background: rgba(122,92,60,0.06); }
+
+#detail-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  flex: 1;
+}
+.detail-col { padding: 20px 24px; border-right: 1px solid var(--beige); }
+.detail-col:last-child { border-right: none; }
+
+.section-hdr {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--warm);
+  margin-bottom: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--beige);
+}
+
+/* PK table */
+.pk-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.pk-cell {
+  background: var(--white);
+  border: 1px solid var(--beige);
+  border-radius: 3px;
+  padding: 8px 10px;
+}
+.pk-label { font-family: 'JetBrains Mono', monospace; font-size: 8px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 3px; }
+.pk-val { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--dark); font-weight: 500; }
+.pk-unit { font-size: 9px; color: var(--muted); }
+
+/* Metabolism bar */
+.metab-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.metab-label { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); width: 60px; flex-shrink: 0; }
+.metab-bar { flex: 1; height: 5px; background: var(--beige); border-radius: 3px; overflow: hidden; }
+.metab-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+.metab-pct { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--dark); width: 35px; text-align: right; }
+
+/* Dosing table */
+.dose-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+.dose-table th {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: left;
+  padding: 4px 8px;
+  background: var(--beige);
+  border: 1px solid var(--tan);
+}
+.dose-table td {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--dark);
+  padding: 6px 8px;
+  border: 1px solid var(--beige);
+  vertical-align: top;
+  line-height: 1.4;
+}
+.dose-table tr:nth-child(even) td { background: rgba(240,233,216,0.4); }
+.dose-cond { font-size: 9px; color: var(--muted); display: block; margin-top: 1px; }
+
+/* Ideal patient profile */
+.profile-block {
+  background: var(--white);
+  border: 1px solid var(--tan);
+  border-radius: 4px;
+  padding: 14px;
+  margin-bottom: 10px;
+}
+.profile-block-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brown);
+  margin-bottom: 8px;
+}
+.profile-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+.profile-key { font-size: 11px; color: var(--muted); }
+.profile-val { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--dark); text-align: right; }
+.ideal-range {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+}
+.ideal-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.ideal-green { background: var(--green); }
+.ideal-amber { background: var(--amber); }
+.ideal-red   { background: var(--red); }
+.ideal-txt { color: var(--dark); }
+.ideal-note { color: var(--muted); font-size: 9px; margin-left: 2px; }
+
+/* Contraindication list */
+.contra-item {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 7px;
+  padding: 7px 10px;
+  border-radius: 3px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.contra-abs { background: rgba(158,53,32,0.07); border-left: 3px solid var(--red); }
+.contra-rel { background: rgba(176,104,32,0.07); border-left: 3px solid var(--amber); }
+.contra-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+  padding-top: 1px;
+}
+
+/* DDI section */
+.ddi-item {
+  border: 1px solid var(--beige);
+  border-radius: 3px;
+  padding: 9px 11px;
+  margin-bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.ddi-drug { font-size: 12px; font-weight: 700; }
+.ddi-mech { font-size: 10px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+.sev-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  padding: 2px 7px;
+  border-radius: 2px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.sev-HIGH { background: rgba(158,53,32,0.1); color: var(--red); border: 1px solid rgba(158,53,32,0.3); }
+.sev-MOD  { background: rgba(176,104,32,0.1); color: var(--amber); border: 1px solid rgba(176,104,32,0.3); }
+.sev-LOW  { background: rgba(61,107,71,0.1); color: var(--green); border: 1px solid rgba(61,107,71,0.3); }
+
+/* organ targets */
+.organ-targets { display: flex; flex-wrap: wrap; gap: 6px; }
+.organ-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--white);
+  border: 1px solid var(--tan);
+  border-radius: 3px;
+  padding: 5px 10px;
+  font-size: 11px;
+}
+.organ-chip-dot { width: 7px; height: 7px; border-radius: 50%; }
+
+/* vitals checker panel */
+#vitals-panel {
+  width: 260px;
+  flex-shrink: 0;
+  background: var(--paper);
+  border-left: 1px solid var(--tan);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#vitals-inner { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.vp-section-hdr {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--warm);
+  margin-bottom: 8px;
+}
+.vital-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.vital-label { font-size: 11px; color: var(--dark); flex: 1; }
+.vital-input {
+  width: 72px;
+  background: var(--white);
+  border: 1px solid var(--tan);
+  border-radius: 3px;
+  padding: 5px 7px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--dark);
+  text-align: right;
+  outline: none;
+}
+.vital-input:focus { border-color: var(--brown); }
+.vital-unit { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--muted); width: 32px; }
+
+/* med list */
+#med-input-wrap { display: flex; gap: 5px; }
+#med-input {
+  flex: 1;
+  background: var(--white);
+  border: 1px solid var(--tan);
+  border-radius: 3px;
+  padding: 6px 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--dark);
+  outline: none;
+}
+#med-input:focus { border-color: var(--brown); }
+#med-add-btn {
+  background: var(--brown);
+  color: var(--cream);
+  border: none;
+  border-radius: 3px;
+  padding: 6px 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  cursor: pointer;
+}
+#med-list { margin-top: 6px; display: flex; flex-direction: column; gap: 3px; }
+.med-tag {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--white);
+  border: 1px solid var(--beige);
+  border-radius: 3px;
+  padding: 4px 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--dark);
+}
+.med-rm { cursor: pointer; color: var(--muted); font-size: 11px; }
+.med-rm:hover { color: var(--red); }
+
+/* compatibility result */
+#compat-result {
+  border-top: 1px solid var(--beige);
+  padding: 12px 14px;
+  background: var(--cream);
+}
+.compat-hdr {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--warm);
+  margin-bottom: 8px;
+}
+.compat-score-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.compat-score {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1;
+}
+.compat-label { font-size: 11px; font-style: italic; color: var(--muted); }
+.compat-item {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--dark);
+  line-height: 1.6;
+  margin-bottom: 3px;
+  display: flex;
+  gap: 6px;
+}
+.compat-dot { flex-shrink: 0; margin-top: 5px; width: 5px; height: 5px; border-radius: 50%; }
+
+/* Body map SVG canvas */
+#body-canvas-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  background: var(--white);
+  border-bottom: 1px solid var(--beige);
+}
+
+/* empty state */
+#empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  gap: 10px;
+}
+.empty-icon { font-size: 48px; opacity: 0.25; }
+.empty-txt { font-size: 14px; font-style: italic; opacity: 0.6; }
+
+/* fade animation */
+.fade-in { animation: fi 0.25s ease forwards; }
+@keyframes fi { from{opacity:0;transform:translateY(5px)} to{opacity:1;transform:translateY(0)} }
+
+/* Interaction checker view */
+#ix-view { flex:1; overflow-y:auto; padding: 28px 32px; display: none; }
+#ix-view.active { display: block; }
+#drug-view { flex:1; display:flex; overflow:hidden; }
+#drug-view.hidden { display:none; }
+
+.ix-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 16px; }
+.ix-card {
+  background: var(--white);
+  border: 1px solid var(--tan);
+  border-radius: 4px;
+  padding: 14px;
+}
+.ix-card-title { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+.ix-card-cls { font-family:'JetBrains Mono',monospace; font-size:9px; color:var(--muted); margin-bottom:10px; }
+.ix-pair {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 5px 0;
+  border-top: 1px solid var(--beige);
+  gap: 8px;
+}
+.ix-pair-drug { font-size:11px; }
+.ix-pair-note { font-size:10px; color:var(--muted); margin-top:1px; }
 </style>
 </head>
 <body>
 
 <!-- HEADER -->
-<header style="background:var(--dark);color:var(--cream);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;">
-  <div style="display:flex;align-items:center;gap:14px;">
-    <span style="font-size:20px;font-weight:600;letter-spacing:-0.01em;">OmniRx</span>
-    <span style="width:1px;height:18px;background:rgba(255,255,255,0.2);display:inline-block;"></span>
-    <span class="mono" style="font-size:11px;opacity:0.5;">Polypharmacy Planner</span>
+<div id="hdr">
+  <div id="hdr-left">
+    <div id="logo">Omni<span>Rx</span></div>
+    <div class="hdr-tag">Drug Intelligence System</div>
   </div>
-  <div style="display:flex;align-items:center;gap:10px;">
-    <span class="mono" style="font-size:11px;opacity:0.4;" id="clockEl">--:--:--</span>
-    <button onclick="loadDemo()" style="background:var(--brown);color:var(--cream);border:none;padding:6px 14px;border-radius:3px;font-family:'IBM Plex Mono',monospace;font-size:11px;cursor:pointer;letter-spacing:0.04em;">Load Demo Patient</button>
+  <div style="display:flex;gap:0;">
+    <button class="tab-btn active" id="tab-drugs" onclick="switchTab('drugs')">Drug Reference</button>
+    <button class="tab-btn" id="tab-ix" onclick="switchTab('ix')">Interaction Checker</button>
   </div>
-</header>
+</div>
 
-<!-- MAIN -->
-<div style="display:grid;grid-template-columns:260px 1fr 300px;min-height:calc(100vh - 52px);">
+<!-- APP BODY -->
+<div id="app">
 
-  <!-- LEFT: Inputs -->
-  <aside style="background:var(--beige);border-right:1px solid var(--tan);padding:20px 16px;overflow-y:auto;max-height:calc(100vh - 52px);display:flex;flex-direction:column;gap:18px;">
+  <!-- ── DRUG BROWSER VIEW ── -->
+  <div id="drug-view" style="flex:1;display:flex;overflow:hidden;">
 
-    <!-- Patient -->
-    <div>
-      <div class="mono" style="font-size:10px;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:8px;">Patient</div>
-      <div style="background:white;border:1px solid var(--tan);border-radius:4px;padding:12px;">
-        <div style="font-size:15px;font-weight:600;" id="ptName">— Unloaded —</div>
-        <div class="mono" style="font-size:10px;color:var(--muted);margin-top:2px;" id="ptMeta">No patient selected</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;">
-          <div style="background:var(--cream);border-radius:3px;padding:6px;text-align:center;border:1px solid var(--tan);">
-            <div class="mono" style="font-size:14px;color:var(--brown);" id="vHR">—</div>
-            <div style="font-size:9px;color:var(--muted);">HR</div>
-          </div>
-          <div style="background:var(--cream);border-radius:3px;padding:6px;text-align:center;border:1px solid var(--tan);">
-            <div class="mono" style="font-size:14px;color:var(--brown);" id="vBP">—</div>
-            <div style="font-size:9px;color:var(--muted);">BP</div>
-          </div>
-          <div style="background:var(--cream);border-radius:3px;padding:6px;text-align:center;border:1px solid var(--tan);">
-            <div class="mono" style="font-size:14px;color:var(--brown);" id="vTemp">—</div>
-            <div style="font-size:9px;color:var(--muted);">Temp</div>
-          </div>
-          <div style="background:var(--cream);border-radius:3px;padding:6px;text-align:center;border:1px solid var(--tan);">
-            <div class="mono" style="font-size:14px;color:var(--brown);" id="vO2">—</div>
-            <div style="font-size:9px;color:var(--muted);">SpO₂</div>
-          </div>
-        </div>
+    <!-- Sidebar: drug list -->
+    <div id="drug-sidebar">
+      <div id="search-wrap">
+        <input id="drug-search" type="text" placeholder="Search drugs…" oninput="filterDrugs()"/>
       </div>
+      <div id="class-filter"></div>
+      <div id="drug-list"></div>
     </div>
 
-    <!-- Sliders -->
-    <div>
-      <div class="mono" style="font-size:10px;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:8px;">Parameters</div>
-      <div style="display:flex;flex-direction:column;gap:12px;">
+    <!-- Center: drug detail -->
+    <div id="drug-detail">
+      <div id="empty-state">
+        <div class="empty-icon">⚕</div>
+        <div class="empty-txt">Select a drug to view full profile</div>
+      </div>
+      <div id="detail-content" style="display:none;flex-direction:column;flex:1;"></div>
+    </div>
 
+    <!-- Right: Vitals + Meds Checker -->
+    <div id="vitals-panel">
+      <div style="padding:12px 14px;border-bottom:1px solid var(--beige);background:var(--paper);">
+        <div class="vp-section-hdr" style="margin-bottom:0;">Patient Context</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:2px;font-style:italic;">Scores update as you type</div>
+      </div>
+      <div id="vitals-inner">
         <div>
-          <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
-            <span style="font-size:12px;color:var(--dark);">Age</span>
-            <span class="mono" style="font-size:11px;color:var(--brown);" id="lAge">45 yr</span>
+          <div class="vp-section-hdr">Vital Signs</div>
+          <div class="vital-row">
+            <span class="vital-label">Systolic BP</span>
+            <input class="vital-input" id="v-sbp" type="number" value="120" oninput="evalCompat()"/>
+            <span class="vital-unit">mmHg</span>
           </div>
-          <input type="range" min="18" max="90" value="45" id="sAge" oninput="sl(this,'lAge','yr')"/>
+          <div class="vital-row">
+            <span class="vital-label">Diastolic BP</span>
+            <input class="vital-input" id="v-dbp" type="number" value="80" oninput="evalCompat()"/>
+            <span class="vital-unit">mmHg</span>
+          </div>
+          <div class="vital-row">
+            <span class="vital-label">Heart Rate</span>
+            <input class="vital-input" id="v-hr" type="number" value="72" oninput="evalCompat()"/>
+            <span class="vital-unit">bpm</span>
+          </div>
+          <div class="vital-row">
+            <span class="vital-label">SpO₂</span>
+            <input class="vital-input" id="v-spo2" type="number" value="98" oninput="evalCompat()"/>
+            <span class="vital-unit">%</span>
+          </div>
+          <div class="vital-row">
+            <span class="vital-label">Temp</span>
+            <input class="vital-input" id="v-temp" type="number" value="37.0" step="0.1" oninput="evalCompat()"/>
+            <span class="vital-unit">°C</span>
+          </div>
+          <div class="vital-row">
+            <span class="vital-label">RR</span>
+            <input class="vital-input" id="v-rr" type="number" value="16" oninput="evalCompat()"/>
+            <span class="vital-unit">/min</span>
+          </div>
         </div>
-
         <div>
-          <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
-            <span style="font-size:12px;color:var(--dark);">Metabolic Rate</span>
-            <span class="mono" style="font-size:11px;color:var(--brown);" id="lMeta">1.0×</span>
+          <div class="vp-section-hdr">Patient Info</div>
+          <div class="vital-row">
+            <span class="vital-label">Age</span>
+            <input class="vital-input" id="v-age" type="number" value="55" oninput="evalCompat()"/>
+            <span class="vital-unit">yr</span>
           </div>
-          <input type="range" min="1" max="30" value="10" id="sMeta" oninput="sl(this,'lMeta','×',0.1)"/>
+          <div class="vital-row">
+            <span class="vital-label">Weight</span>
+            <input class="vital-input" id="v-wt" type="number" value="75" oninput="evalCompat()"/>
+            <span class="vital-unit">kg</span>
+          </div>
+          <div class="vital-row">
+            <span class="vital-label">eGFR</span>
+            <input class="vital-input" id="v-egfr" type="number" value="85" oninput="evalCompat()"/>
+            <span class="vital-unit">mL/min</span>
+          </div>
+          <div class="vital-row">
+            <span class="vital-label">ALT</span>
+            <input class="vital-input" id="v-alt" type="number" value="28" oninput="evalCompat()"/>
+            <span class="vital-unit">U/L</span>
+          </div>
         </div>
-
         <div>
-          <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
-            <span style="font-size:12px;color:var(--dark);">Renal Clearance</span>
-            <span class="mono" style="font-size:11px;color:var(--brown);" id="lRenal">80 mL/min</span>
+          <div class="vp-section-hdr">Current Medications</div>
+          <div id="med-input-wrap">
+            <input id="med-input" type="text" placeholder="Drug name…" onkeydown="if(event.key==='Enter')addMed()"/>
+            <button id="med-add-btn" onclick="addMed()">Add</button>
           </div>
-          <input type="range" min="10" max="120" value="80" id="sRenal" oninput="sl(this,'lRenal','mL/min')"/>
-        </div>
-
-        <div>
-          <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
-            <span style="font-size:12px;color:var(--dark);">Inflammation</span>
-            <span class="mono" style="font-size:11px;color:var(--brown);" id="lInflam">0.30</span>
-          </div>
-          <input type="range" min="0" max="100" value="30" id="sInflam" oninput="sl(this,'lInflam','',0.01,true)"/>
-        </div>
-
-        <div>
-          <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
-            <span style="font-size:12px;color:var(--dark);">Diffusion (D)</span>
-            <span class="mono" style="font-size:11px;color:var(--brown);" id="lDiff">0.50</span>
-          </div>
-          <input type="range" min="1" max="100" value="50" id="sDiff" oninput="sl(this,'lDiff','',0.01)"/>
-        </div>
-
-        <div>
-          <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
-            <span style="font-size:12px;color:var(--dark);">Hepatic Function</span>
-            <span class="mono" style="font-size:11px;color:var(--brown);" id="lHep">85%</span>
-          </div>
-          <input type="range" min="10" max="100" value="85" id="sHep" oninput="sl(this,'lHep','%')"/>
-        </div>
-
-      </div>
-    </div>
-
-    <!-- Origin organ -->
-    <div>
-      <div class="mono" style="font-size:10px;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:8px;">Symptom Origin</div>
-      <div style="display:flex;flex-direction:column;gap:4px;" id="originBtns"></div>
-    </div>
-
-    <!-- Comorbidities -->
-    <div>
-      <div class="mono" style="font-size:10px;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:8px;">Comorbidities</div>
-      <div style="display:flex;flex-wrap:wrap;gap:5px;" id="comorbBtns"></div>
-    </div>
-
-    <button onclick="runSim()" style="background:var(--dark);color:var(--cream);border:none;padding:10px;border-radius:3px;font-family:'Lora',serif;font-size:13px;font-weight:600;cursor:pointer;letter-spacing:0.01em;margin-top:auto;transition:opacity 0.2s;" onmouseover="this.style.opacity=0.85" onmouseout="this.style.opacity=1">
-      Run Simulation →
-    </button>
-  </aside>
-
-  <!-- CENTER: Network + Chart -->
-  <section style="display:flex;flex-direction:column;overflow:hidden;">
-
-    <div style="border-bottom:1px solid var(--tan);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;background:var(--cream);">
-      <div style="display:flex;align-items:center;gap:10px;">
-        <span style="font-size:13px;font-weight:600;">Organ Network</span>
-        <span class="mono" style="font-size:10px;background:var(--beige);border:1px solid var(--tan);border-radius:3px;padding:2px 8px;color:var(--muted);" id="simStatus">Idle</span>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px;">
-        <span class="mono" style="font-size:11px;color:var(--muted);">t = <span id="tStep">0.000</span></span>
-        <button onclick="togglePlay()" id="playBtn" style="background:var(--beige);border:1px solid var(--tan);padding:4px 12px;border-radius:3px;font-family:'IBM Plex Mono',monospace;font-size:10px;cursor:pointer;">▶ Play</button>
-        <button onclick="resetSim()" style="background:var(--beige);border:1px solid var(--tan);padding:4px 10px;border-radius:3px;font-family:'IBM Plex Mono',monospace;font-size:10px;cursor:pointer;">↺ Reset</button>
-      </div>
-    </div>
-
-    <!-- Canvas -->
-    <div style="flex:1;min-height:300px;position:relative;background:var(--cream);" id="canvasWrap">
-      <canvas id="netCanvas" style="display:block;width:100%;height:100%;"></canvas>
-    </div>
-
-    <!-- Equation strip -->
-    <div style="border-top:1px solid var(--tan);border-bottom:1px solid var(--tan);padding:6px 20px;background:var(--beige);">
-      <span class="mono" style="font-size:10px;color:var(--muted);">∂C/∂t = D·∇²C − k·C + S(x,t)</span>
-      <span style="margin:0 12px;color:var(--tan);">|</span>
-      <span class="mono" style="font-size:10px;color:var(--muted);">ρ(∂u/∂t) = −∇P + μ∇²u + F</span>
-    </div>
-
-    <!-- Trend Chart -->
-    <div style="padding:14px 20px;height:190px;background:var(--cream);">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <span style="font-size:12px;font-weight:600;color:var(--dark);">Propagation Timeline</span>
-        <div style="display:flex;gap:10px;" id="chartLegend"></div>
-      </div>
-      <div style="height:130px;"><canvas id="trendChart"></canvas></div>
-    </div>
-
-    <!-- Status strip -->
-    <div style="border-top:1px solid var(--tan);padding:5px 20px;background:var(--beige);display:flex;gap:16px;">
-      <span class="mono" style="font-size:10px;color:var(--muted);" id="sbIter">iter: 0</span>
-      <span class="mono" style="font-size:10px;color:var(--muted);" id="sbPeak">peak: —</span>
-      <span class="mono" style="font-size:10px;color:var(--muted);margin-left:auto;" id="sbMsg">Awaiting input</span>
-    </div>
-  </section>
-
-  <!-- RIGHT: Treatment -->
-  <aside style="background:var(--beige);border-left:1px solid var(--tan);padding:16px;overflow-y:auto;max-height:calc(100vh - 52px);display:flex;flex-direction:column;gap:14px;">
-
-    <div style="display:flex;align-items:center;justify-content:space-between;">
-      <span style="font-size:13px;font-weight:600;">Treatment Plan</span>
-      <span class="mono" style="font-size:10px;color:var(--muted);" id="planTime">—</span>
-    </div>
-
-    <!-- Safety score -->
-    <div style="background:white;border:1px solid var(--tan);border-radius:4px;padding:14px;display:flex;align-items:center;gap:14px;">
-      <div style="position:relative;width:70px;height:70px;flex-shrink:0;">
-        <svg width="70" height="70" viewBox="0 0 70 70">
-          <circle cx="35" cy="35" r="28" fill="none" stroke="var(--tan)" stroke-width="5"/>
-          <circle cx="35" cy="35" r="28" fill="none" stroke="var(--green)" stroke-width="5"
-            stroke-linecap="round" stroke-dasharray="176" id="safeArc"
-            stroke-dashoffset="176" transform="rotate(-90 35 35)"
-            style="transition:stroke-dashoffset 0.8s ease,stroke 0.4s"/>
-        </svg>
-        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;">
-          <span class="mono" style="font-size:17px;font-weight:500;color:var(--dark);" id="safeScore">—</span>
-          <span style="font-size:8px;color:var(--muted);">safety</span>
+          <div id="med-list"></div>
         </div>
       </div>
-      <div>
-        <div style="font-size:12px;font-weight:600;margin-bottom:4px;">Polypharmacy Score</div>
-        <div class="mono" style="font-size:10px;color:var(--muted);line-height:1.6;" id="safeDesc">Run simulation to generate plan</div>
+      <div id="compat-result">
+        <div class="compat-hdr">Compatibility Analysis</div>
+        <div id="compat-body">
+          <div style="font-size:11px;color:var(--muted);font-style:italic;">Select a drug above to see compatibility with this patient's vitals and medications.</div>
+        </div>
       </div>
     </div>
+  </div>
 
-    <!-- Drug cards -->
-    <div id="drugCards" style="display:flex;flex-direction:column;gap:8px;">
-      <div style="background:white;border:1px solid var(--tan);border-radius:4px;padding:16px;text-align:center;color:var(--muted);">
-        <div style="font-size:22px;margin-bottom:6px;">⚕</div>
-        <div style="font-size:12px;">No plan generated yet</div>
-      </div>
+  <!-- ── INTERACTION CHECKER VIEW ── -->
+  <div id="ix-view">
+    <div style="max-width:900px;">
+      <div style="font-size:22px;font-weight:700;margin-bottom:4px;">Interaction Reference</div>
+      <div style="font-size:12px;color:var(--muted);font-style:italic;margin-bottom:20px;">Complete drug-drug interaction matrix for all agents in the database</div>
+      <div class="ix-grid" id="ix-grid"></div>
     </div>
+  </div>
 
-    <!-- Rationale log -->
-    <div style="background:white;border:1px solid var(--tan);border-radius:4px;padding:12px;margin-top:auto;">
-      <div class="mono" style="font-size:10px;color:var(--muted);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:6px;">Log</div>
-      <div id="logEl" class="mono" style="font-size:10px;color:var(--muted);line-height:1.8;max-height:120px;overflow-y:auto;">
-        System ready.<br/>Load a patient or adjust parameters and run.
-      </div>
-    </div>
-
-    <div style="display:flex;gap:6px;">
-      <button onclick="exportPlan()" style="flex:1;background:var(--cream);border:1px solid var(--tan);padding:7px;border-radius:3px;font-family:'IBM Plex Mono',monospace;font-size:10px;cursor:pointer;color:var(--dark);">Export</button>
-      <button onclick="clearAll()" style="flex:1;background:var(--cream);border:1px solid var(--tan);padding:7px;border-radius:3px;font-family:'IBM Plex Mono',monospace;font-size:10px;cursor:pointer;color:var(--dark);">Clear</button>
-    </div>
-  </aside>
 </div>
 
 <script>
-// ── ORGANS ──────────────────────────────────────
-const ORGANS = [
-  { id:0, name:'Brain',      abbr:'BRN', x:.50, y:.07, color:'#7c6d9e' },
-  { id:1, name:'Heart',      abbr:'HRT', x:.44, y:.30, color:'#c0392b' },
-  { id:2, name:'Lungs',      abbr:'LNG', x:.58, y:.28, color:'#3a6186' },
-  { id:3, name:'Liver',      abbr:'LVR', x:.42, y:.44, color:'#8c6d46' },
-  { id:4, name:'Kidneys',    abbr:'KDN', x:.60, y:.47, color:'#4a7c59' },
-  { id:5, name:'Stomach',    abbr:'STM', x:.48, y:.54, color:'#b07a3e' },
-  { id:6, name:'Intestines', abbr:'INT', x:.48, y:.67, color:'#7a6b58' },
-  { id:7, name:'Spleen',     abbr:'SPN', x:.34, y:.49, color:'#9c7a7a' },
-  { id:8, name:'Pancreas',   abbr:'PAN', x:.37, y:.59, color:'#5a8a8a' },
-  { id:9, name:'Blood',      abbr:'BLD', x:.66, y:.57, color:'#c0392b' },
-];
-const EDGES = [[0,1],[0,2],[1,2],[1,3],[1,9],[2,9],[3,4],[3,5],[3,7],[3,8],[4,9],[5,6],[5,8],[6,9],[7,9],[8,9],[0,9],[1,4],[2,4]];
-const N = ORGANS.length;
-const ADJ = Array.from({length:N},()=>[]);
-EDGES.forEach(([a,b])=>{ ADJ[a].push(b); ADJ[b].push(a); });
-const COUP = {};
-EDGES.forEach(([a,b])=>{ COUP[`${Math.min(a,b)}-${Math.max(a,b)}`] = 0.15 + Math.random()*0.2; });
-function kij(a,b){ return COUP[`${Math.min(a,b)}-${Math.max(a,b)}`]||0.1; }
-
-// ── STATE ───────────────────────────────────────
-let S = {
-  C: new Float64Array(N), t:0, dt:0.01,
-  origin:1, iter:0,
-  history: Array.from({length:N},()=>[]),
-  running:false
-};
-let P = { age:45, meta:1.0, renal:80, inflam:0.30, diff:0.5, hep:0.85 };
-const COMORBS = [
-  {id:'htn',label:'Hypertension',organ:1,f:1.3},
-  {id:'dm', label:'T2 Diabetes', organ:8,f:1.4},
-  {id:'ckd',label:'CKD',         organ:4,f:0.5},
-  {id:'nafld',label:'NAFLD',     organ:3,f:1.6},
-  {id:'copd',label:'COPD',       organ:2,f:1.35},
-  {id:'af',label:'A-Fib',        organ:1,f:1.2},
-];
-let activeComorbs = new Set();
-let simInterval = null;
-let playing = false;
-let frameN = 0;
-
-// ── PHYSICS ─────────────────────────────────────
-function decay(i){
-  const base=[.008,.012,.010,.015,.018,.009,.007,.006,.008,.020][i]||.01;
-  return base * (P.renal/80) * P.meta / (1+(P.age-45)*.003);
-}
-function step(){
-  const D = P.diff, newC = new Float64Array(N);
-  for(let i=0;i<N;i++){
-    let diff=0;
-    for(let nb of ADJ[i]) diff += D * kij(i,nb) * (S.C[nb]-S.C[i]);
-    // Navier-Stokes pressure term (simplified)
-    const P_node=[80,120,15,12,18,20,10,8,10,100][i]||20;
-    for(let nb of ADJ[i]) diff += (P_node/35) * 0.004 * (S.C[nb]-S.C[i]);
-    const ki = decay(i);
-    const src = i===S.origin ? P.inflam * 0.002 * Math.exp(-S.t*.005) : 0;
-    let boost=1;
-    activeComorbs.forEach(cid=>{ const c=COMORBS.find(x=>x.id===cid); if(c&&c.organ===i) boost*=c.f; });
-    newC[i] = Math.max(0, Math.min(1, S.C[i] + S.dt*(diff - ki*S.C[i] + src)*boost));
-  }
-  S.C=newC; S.t+=S.dt; S.iter++;
-  for(let i=0;i<N;i++){ if(S.history[i].length>180) S.history[i].shift(); S.history[i].push(S.C[i]); }
-}
-
-// ── CANVAS ──────────────────────────────────────
-const canvas = document.getElementById('netCanvas');
-const ctx = canvas.getContext('2d');
-let cW=0, cH=0;
-
-function resize(){
-  const wrap = document.getElementById('canvasWrap');
-  cW = wrap.clientWidth; cH = wrap.clientHeight;
-  canvas.width=cW; canvas.height=cH;
-}
-
-function heatClr(v){
-  // warm palette: cream → tan → rust → dark red
-  const r = Math.round(220 + v*35);
-  const g = Math.round(200 - v*140);
-  const b = Math.round(180 - v*160);
-  return `rgb(${Math.min(255,r)},${Math.max(0,g)},${Math.max(0,b)})`;
-}
-
-function draw(){
-  ctx.clearRect(0,0,cW,cH);
-  // faint body outline
-  drawBody();
-  // edges
-  EDGES.forEach(([a,b])=>{
-    const pa = {x:ORGANS[a].x*cW, y:ORGANS[a].y*cH};
-    const pb = {x:ORGANS[b].x*cW, y:ORGANS[b].y*cH};
-    const v  = (S.C[a]+S.C[b])*0.5;
-    ctx.beginPath();
-    ctx.moveTo(pa.x,pa.y); ctx.lineTo(pb.x,pb.y);
-    ctx.strokeStyle = v > 0.05
-      ? `rgba(140,109,70,${0.15+v*0.6})`
-      : `rgba(180,160,130,0.2)`;
-    ctx.lineWidth = 1 + v*2.5;
-    ctx.stroke();
-  });
-  // nodes
-  ORGANS.forEach((org,i)=>{
-    const x=org.x*cW, y=org.y*cH;
-    const v=S.C[i], r=14+v*9;
-    // subtle glow for hot nodes
-    if(v>0.1){
-      const g=ctx.createRadialGradient(x,y,0,x,y,r*2.2);
-      g.addColorStop(0,`rgba(192,57,43,${v*0.18})`);
-      g.addColorStop(1,'transparent');
-      ctx.beginPath(); ctx.arc(x,y,r*2.2,0,Math.PI*2); ctx.fillStyle=g; ctx.fill();
-    }
-    // circle
-    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
-    ctx.fillStyle = v>0.05 ? heatClr(v) : '#f0e8d8';
-    ctx.fill();
-    ctx.strokeStyle = v>0.05 ? `rgba(140,70,50,${0.4+v*0.5})` : 'rgba(180,160,130,0.5)';
-    ctx.lineWidth = 1.5; ctx.stroke();
-    // label
-    ctx.fillStyle = v>0.5 ? '#fff' : '#3d2e1e';
-    ctx.font = `bold 9px "IBM Plex Mono",monospace`;
-    ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillText(org.abbr, x, y);
-    if(v>0.03){
-      ctx.fillStyle='rgba(100,60,30,0.7)'; ctx.font='8px "IBM Plex Mono",monospace';
-      ctx.fillText(v.toFixed(2), x, y+r+9);
-    }
-  });
-  frameN++;
-}
-
-function drawBody(){
-  ctx.save();
-  ctx.globalAlpha=0.05; ctx.strokeStyle='#8c6d46'; ctx.lineWidth=1.5;
-  const cx=cW*.5, t=cH*.01, sc=cH/480;
-  // head
-  ctx.beginPath(); ctx.ellipse(cx,t+28*sc,24*sc,28*sc,0,0,Math.PI*2); ctx.stroke();
-  // torso
-  ctx.beginPath();
-  ctx.moveTo(cx-46*sc,t+66*sc);
-  ctx.bezierCurveTo(cx-50*sc,t+130*sc,cx-48*sc,t+210*sc,cx-34*sc,t+265*sc);
-  ctx.lineTo(cx+34*sc,t+265*sc);
-  ctx.bezierCurveTo(cx+48*sc,t+210*sc,cx+50*sc,t+130*sc,cx+46*sc,t+66*sc);
-  ctx.closePath(); ctx.stroke();
-  ctx.restore();
-}
-
-// ── TREND CHART ──────────────────────────────────
-const TRACKED = [0,1,2,3,4];
-const TRACK_COLORS = TRACKED.map(i=>ORGANS[i].color);
-let chart = null;
-
-function initChart(){
-  const tc = document.getElementById('trendChart').getContext('2d');
-  chart = new Chart(tc,{
-    type:'line',
-    data:{
-      labels:[],
-      datasets: TRACKED.map((oi,ii)=>({
-        label:ORGANS[oi].name, data:[],
-        borderColor:TRACK_COLORS[ii], backgroundColor:'transparent',
-        borderWidth:1.5, pointRadius:0, tension:0.4,
-      }))
+// ══════════════════════════════════════════════════
+// DRUG DATABASE — Full clinical profiles
+// ══════════════════════════════════════════════════
+const DRUGS = [
+  {
+    id: 'metoprolol',
+    name: 'Metoprolol Succinate',
+    generic: 'metoprolol succinate',
+    class: 'β-Blocker',
+    classColor: '#9e3520',
+    indications: ['Hypertension', 'Heart Failure (HFrEF)', 'Angina', 'Post-MI', 'Atrial Fibrillation (rate control)'],
+    organs: [
+      { name:'Heart', role:'Primary — reduces HR, contractility, O₂ demand', color:'#c0392b' },
+      { name:'Vasculature', role:'Reduces renin release → lowers BP', color:'#8c6d46' },
+      { name:'Lungs', role:'Caution: β₂ blockade may worsen bronchospasm', color:'#3a6186' },
+    ],
+    pk: {
+      halfLife: '3–7 h (ER: 24h effective)',
+      bioavail: '50%',
+      proteinBind: '12%',
+      vd: '3.2 L/kg',
+      metabolism: 'Hepatic (CYP2D6)',
+      excretion: 'Renal 95% (metabolites)',
+      tmax: '3–7 h (ER)',
+      onset: '1–2 h',
     },
-    options:{
-      responsive:true, maintainAspectRatio:false, animation:false,
-      plugins:{ legend:{display:false}, tooltip:{ mode:'index',intersect:false,
-        backgroundColor:'rgba(245,240,232,0.95)', borderColor:'#d4c4a0', borderWidth:1,
-        titleColor:'#3d2e1e', bodyColor:'#8c6d46',
-        titleFont:{family:'IBM Plex Mono'}, bodyFont:{family:'IBM Plex Mono',size:10}
-      }},
-      scales:{
-        x:{display:false},
-        y:{ min:0,max:1,
-          grid:{color:'rgba(212,196,160,0.4)'},
-          ticks:{color:'#9c8870',font:{family:'IBM Plex Mono',size:9},maxTicksLimit:5}
-        }
-      }
+    cyp: [{ enzyme:'CYP2D6', role:'Substrate (major)' }],
+    metabolismBreakdown: [
+      { pathway:'CYP2D6 (hepatic)', pct:90 },
+      { pathway:'CYP3A4 (minor)', pct:10 },
+    ],
+    dosing: [
+      { condition:'Hypertension (standard)', dose:'25–100 mg', freq:'QD (ER)', notes:'' },
+      { condition:'Heart failure', dose:'12.5 mg initial → 200 mg', freq:'QD (ER)', notes:'Uptitrate every 2 weeks' },
+      { condition:'Post-MI', dose:'50–200 mg', freq:'QD (ER)', notes:'Start in-hospital' },
+      { condition:'eGFR < 30', dose:'No adjustment', freq:'—', notes:'Renally excreted metabolites may accumulate; monitor HR' },
+      { condition:'Hepatic impairment (Child-Pugh B/C)', dose:'Reduce by 50%', freq:'—', notes:'CYP2D6 impaired' },
+      { condition:'CYP2D6 poor metabolizers', dose:'Start at lowest dose', freq:'—', notes:'2–5× higher plasma levels' },
+      { condition:'Elderly (>70)', dose:'Start 12.5–25 mg', freq:'QD', notes:'Higher sensitivity to bradycardia' },
+    ],
+    idealPatient: {
+      vitals: [
+        { param:'HR', ideal:'60–110 bpm', good:[60,110], warn:[50,130], unit:'bpm', note:'Avoid if resting HR < 50' },
+        { param:'SBP', ideal:'≥ 100 mmHg', good:[100,200], warn:[90,220], unit:'mmHg', note:'Withold if SBP < 90' },
+        { param:'SpO₂', ideal:'> 94%', good:[94,100], warn:[90,100], unit:'%', note:'Caution in respiratory compromise' },
+      ],
+      demographics: [
+        { key:'Age', val:'Any; start low in elderly' },
+        { key:'eGFR', val:'Any — no renal dose adj.' },
+        { key:'Hepatic', val:'Reduce dose in Child-Pugh B/C' },
+        { key:'Pregnancy', val:'Category C — use if benefit > risk' },
+        { key:'CYP2D6', val:'Poor metabolizers need lower doses' },
+      ],
+      idealFor: [
+        { level:'green', text:'HTN + HFrEF', note:'Class I indication' },
+        { level:'green', text:'Post-MI + tachycardia', note:'Mortality benefit' },
+        { level:'green', text:'AF rate control', note:'At rest and exertion' },
+        { level:'amber', text:'Asthma / COPD', note:'Use with caution; prefer cardioselective dosing' },
+        { level:'red',   text:'Decompensated HF', note:'Contraindicated — may worsen' },
+        { level:'red',   text:'Bradycardia HR < 50', note:'Absolute contraindication' },
+      ],
+    },
+    contraindications: [
+      { type:'ABS', text:'Cardiogenic shock' },
+      { type:'ABS', text:'Decompensated heart failure' },
+      { type:'ABS', text:'Sick sinus syndrome / 2nd–3rd degree AV block (without pacemaker)' },
+      { type:'ABS', text:'Resting HR < 50 bpm' },
+      { type:'ABS', text:'SBP < 90 mmHg' },
+      { type:'REL', text:'Severe asthma or reactive airway disease' },
+      { type:'REL', text:'Peripheral vascular disease' },
+      { type:'REL', text:'Diabetes with hypoglycemia unawareness' },
+      { type:'REL', text:'Pheochromocytoma (use α-blocker first)' },
+    ],
+    ddi: [
+      { drug:'Verapamil / Diltiazem', sev:'HIGH', mechanism:'Additive AV nodal depression → complete heart block risk' },
+      { drug:'Clonidine', sev:'HIGH', mechanism:'Abrupt clonidine withdrawal → hypertensive crisis, exacerbated by β-blockade' },
+      { drug:'Amiodarone', sev:'MOD', mechanism:'Additive bradycardia and AV block; both inhibit CYP2D6' },
+      { drug:'Fluoxetine / Paroxetine', sev:'MOD', mechanism:'CYP2D6 inhibition → 2–5× metoprolol levels → severe bradycardia' },
+      { drug:'Insulin / Sulfonylureas', sev:'MOD', mechanism:'Masks hypoglycemia symptoms (tachycardia); prolongs hypoglycemia' },
+      { drug:'NSAIDs', sev:'LOW', mechanism:'Attenuates antihypertensive effect via sodium retention' },
+      { drug:'Rifampicin', sev:'MOD', mechanism:'CYP induction → reduced metoprolol plasma levels' },
+    ],
+    monitoring: ['Heart rate (target 50–70 resting in HF)', 'Blood pressure', 'Signs of HF decompensation', 'Blood glucose in diabetics', 'Bronchospasm symptoms'],
+    moa: 'Selective competitive antagonism of β₁-adrenergic receptors in cardiac tissue. Reduces sinoatrial node automaticity (↓HR), atrioventricular node conduction velocity, and myocardial contractility. Reduces renin release from juxtaglomerular cells → ↓ Ang II → ↓ BP.',
+  },
+
+  {
+    id: 'lisinopril',
+    name: 'Lisinopril',
+    generic: 'lisinopril',
+    class: 'ACE Inhibitor',
+    classColor: '#2d5478',
+    indications: ['Hypertension', 'Heart Failure (HFrEF)', 'Post-MI LV dysfunction', 'Diabetic nephropathy', 'CKD proteinuria reduction'],
+    organs: [
+      { name:'Kidney', role:'Dilates efferent arteriole → reduces intraglomerular pressure; antiproteinuric', color:'#4a7c59' },
+      { name:'Heart', role:'Reduces preload & afterload; reverses cardiac remodeling', color:'#c0392b' },
+      { name:'Vasculature', role:'↓ Ang II-mediated vasoconstriction → reduced SVR', color:'#8c6d46' },
+    ],
+    pk: {
+      halfLife: '12 h',
+      bioavail: '25% (not affected by food)',
+      proteinBind: '< 1% (unique among ACEi)',
+      vd: '~ 0.5 L/kg',
+      metabolism: 'None — excreted unchanged',
+      excretion: 'Renal 100% unchanged',
+      tmax: '6–8 h',
+      onset: '1 h (BP effect)',
+    },
+    cyp: [{ enzyme:'None', role:'Not CYP metabolized — no CYP interactions' }],
+    metabolismBreakdown: [
+      { pathway:'Renal (unchanged)', pct:100 },
+    ],
+    dosing: [
+      { condition:'Hypertension', dose:'5–40 mg', freq:'QD', notes:'Start 5 mg; titrate over weeks' },
+      { condition:'Heart failure', dose:'2.5–40 mg', freq:'QD', notes:'Target 40 mg/day if tolerated' },
+      { condition:'Post-MI', dose:'2.5–10 mg', freq:'BID', notes:'Start within 24 h of STEMI' },
+      { condition:'eGFR 30–60', dose:'Reduce by 25–50%', freq:'—', notes:'Monitor K⁺ and creatinine at 1–2 weeks' },
+      { condition:'eGFR 10–30', dose:'2.5–5 mg max', freq:'QD', notes:'Risk of hyperkalemia and AKI' },
+      { condition:'eGFR < 10 / Dialysis', dose:'Not recommended', freq:'—', notes:'Use alternative; dialyzable' },
+      { condition:'Elderly (>75)', dose:'Start 2.5 mg', freq:'QD', notes:'↑ risk of first-dose hypotension' },
+    ],
+    idealPatient: {
+      vitals: [
+        { param:'SBP', ideal:'≥ 100 mmHg', good:[100,200], warn:[90,220], unit:'mmHg', note:'Hold if SBP < 90 post-dose' },
+        { param:'HR', ideal:'Any', good:[40,200], warn:[35,220], unit:'bpm', note:'No direct HR effect' },
+        { param:'SpO₂', ideal:'Any', good:[85,100], warn:[80,100], unit:'%', note:'No respiratory impact' },
+      ],
+      demographics: [
+        { key:'Age', val:'Any; 2.5 mg starting in elderly' },
+        { key:'eGFR', val:'Dose-adjust below 60 mL/min; avoid <10' },
+        { key:'K⁺', val:'Avoid if baseline K⁺ > 5.5 mEq/L' },
+        { key:'Pregnancy', val:'CONTRAINDICATED — teratogenic (Cat D/X)' },
+        { key:'Race', val:'Less BP effect in Black patients (monotherapy)' },
+      ],
+      idealFor: [
+        { level:'green', text:'DM type 2 + microalbuminuria', note:'Renoprotective first-line' },
+        { level:'green', text:'HFrEF + HTN', note:'Mortality benefit (CONSENSUS/SOLVD)' },
+        { level:'green', text:'Post-STEMI LV dysfunction', note:'Reduces remodeling' },
+        { level:'amber', text:'CKD (eGFR 30–60)', note:'Beneficial but monitor closely' },
+        { level:'red',   text:'Bilateral renal artery stenosis', note:'Precipitates AKI' },
+        { level:'red',   text:'History of ACEi angioedema', note:'Absolute — class effect' },
+      ],
+    },
+    contraindications: [
+      { type:'ABS', text:'History of ACEi-associated angioedema' },
+      { type:'ABS', text:'Pregnancy (all trimesters) — fetotoxic' },
+      { type:'ABS', text:'Bilateral renal artery stenosis' },
+      { type:'ABS', text:'Concurrent aliskiren in diabetes/CKD' },
+      { type:'ABS', text:'K⁺ > 5.5 mEq/L' },
+      { type:'REL', text:'eGFR < 30 (heightened AKI/hyperkalemia risk)' },
+      { type:'REL', text:'Concurrent NSAID use' },
+      { type:'REL', text:'Volume depletion / dehydration' },
+    ],
+    ddi: [
+      { drug:'ARBs / Aliskiren', sev:'HIGH', mechanism:'Dual RAAS blockade → hyperkalemia, hypotension, renal failure' },
+      { drug:'Potassium-sparing diuretics (Spironolactone)', sev:'HIGH', mechanism:'Additive hyperkalemia — life-threatening' },
+      { drug:'NSAIDs', sev:'MOD', mechanism:'Blunts antihypertensive effect; increases AKI risk' },
+      { drug:'Lithium', sev:'MOD', mechanism:'ACEi reduces renal Li excretion → toxicity' },
+      { drug:'Tacrolimus / Cyclosporine', sev:'MOD', mechanism:'Additive hyperkalemia and nephrotoxicity' },
+      { drug:'Potassium supplements', sev:'MOD', mechanism:'Additive hyperkalemia' },
+      { drug:'Antidiabetics', sev:'LOW', mechanism:'ACEi may enhance insulin sensitivity → hypoglycemia' },
+    ],
+    monitoring: ['BP (especially 1–2 h post first dose)', 'Serum K⁺ at 1 and 4 weeks', 'Creatinine / eGFR at 1–2 weeks', 'Dry cough (10–15% incidence)', 'Angioedema (face, lips, tongue)'],
+    moa: 'Competitive inhibition of angiotensin-converting enzyme (ACE/kininase II), preventing conversion of Ang I → Ang II. Reduces Ang II-mediated vasoconstriction, aldosterone secretion, and sympathetic activation. Simultaneously increases bradykinin (→ cough, vasodilation). Unique: not a prodrug — active as ingested.',
+  },
+
+  {
+    id: 'warfarin',
+    name: 'Warfarin',
+    generic: 'warfarin sodium',
+    class: 'Anticoagulant',
+    classColor: '#7a3a80',
+    indications: ['VTE treatment/prophylaxis', 'AF stroke prevention', 'Mechanical heart valves (only anticoagulant)', 'DVT/PE', 'Antiphospholipid syndrome'],
+    organs: [
+      { name:'Liver', role:'Site of action — inhibits hepatic synthesis of clotting factors', color:'#8c6d46' },
+      { name:'Vasculature', role:'Reduces thrombus formation systemically', color:'#8c6d46' },
+      { name:'Bone', role:'Chronic use may impair vitamin K-dependent bone proteins', color:'#7a6b58' },
+    ],
+    pk: {
+      halfLife: '20–60 h (S-warfarin: 29h, R-warfarin: 45h)',
+      bioavail: '> 90%',
+      proteinBind: '99% (albumin)',
+      vd: '0.14 L/kg',
+      metabolism: 'Hepatic (CYP2C9 primary, CYP3A4, CYP1A2)',
+      excretion: 'Renal (metabolites)',
+      tmax: '4 h',
+      onset: 'Anticoagulant: 24–72 h; full effect 5–7 days',
+    },
+    cyp: [
+      { enzyme:'CYP2C9', role:'Substrate (major — S-warfarin)' },
+      { enzyme:'CYP3A4', role:'Substrate (R-warfarin)' },
+      { enzyme:'CYP1A2', role:'Substrate (R-warfarin minor)' },
+    ],
+    metabolismBreakdown: [
+      { pathway:'CYP2C9 (S-warfarin, 5× more potent)', pct:70 },
+      { pathway:'CYP3A4 (R-warfarin)', pct:20 },
+      { pathway:'CYP1A2 / other', pct:10 },
+    ],
+    dosing: [
+      { condition:'AF / VTE (standard)', dose:'2–10 mg', freq:'QD', notes:'Dose to INR 2.0–3.0' },
+      { condition:'Mechanical heart valves', dose:'Individualized', freq:'QD', notes:'Target INR 2.5–3.5 (mitral); 2.0–3.0 (aortic)' },
+      { condition:'APS (high-risk)', dose:'Individualized', freq:'QD', notes:'Target INR 3.0–4.0 in triple-positive APS' },
+      { condition:'CYP2C9 *2/*3 carriers', dose:'Reduce 20–40%', freq:'—', notes:'Check CPIC guidelines; FDA requires genotyping disclosure' },
+      { condition:'Elderly (>65) / low albumin', dose:'Start 2–3 mg', freq:'QD', notes:'Warfarin-sensitive; ↑ bleeding risk' },
+      { condition:'Hepatic impairment', dose:'Reduce significantly', freq:'—', notes:'Impaired clotting factor synthesis compounds effect' },
+      { condition:'CKD / renal failure', dose:'Use with caution', freq:'—', notes:'Increased calciphylaxis risk; monitor INR more frequently' },
+    ],
+    idealPatient: {
+      vitals: [
+        { param:'SBP', ideal:'< 160 mmHg', good:[80,160], warn:[70,180], unit:'mmHg', note:'Uncontrolled HTN ↑ intracranial bleed risk' },
+        { param:'HR', ideal:'Any', good:[40,200], warn:[35,220], unit:'bpm', note:'Relevant if AF — rate control preferred' },
+        { param:'SpO₂', ideal:'Any', good:[85,100], warn:[80,100], unit:'%', note:'No direct respiratory interaction' },
+      ],
+      demographics: [
+        { key:'Age', val:'Start low (2 mg) in elderly; higher bleeding risk' },
+        { key:'eGFR', val:'Use with caution <30; calciphylaxis risk' },
+        { key:'ALT/AST', val:'Hepatic disease → unpredictable INR; avoid severe impairment' },
+        { key:'CYP2C9', val:'*2/*3 variants = lower dose required (CPIC A)' },
+        { key:'VKORC1', val:'AA genotype = lower dose; GG = higher dose' },
+        { key:'Albumin', val:'Low albumin → more free drug → bleeding risk' },
+      ],
+      idealFor: [
+        { level:'green', text:'Mechanical heart valve', note:'Only option — DOACs contraindicated' },
+        { level:'green', text:'AF + severe CKD (eGFR < 15)', note:'DOACs not validated here' },
+        { level:'green', text:'APS (antiphospholipid syndrome)', note:'DOACs inferior in APS' },
+        { level:'amber', text:'AF (stable, with good INR control)', note:'DOAC preferred if no contraindication' },
+        { level:'red',   text:'High fall risk patients', note:'Intracranial hemorrhage risk' },
+        { level:'red',   text:'Non-compliant / poor INR monitoring', note:'Unpredictable; dangerous' },
+      ],
+    },
+    contraindications: [
+      { type:'ABS', text:'Active major bleeding' },
+      { type:'ABS', text:'Pregnancy — teratogenic, fetal hemorrhage' },
+      { type:'ABS', text:'Recent intracranial hemorrhage or neurosurgery' },
+      { type:'ABS', text:'Severe thrombocytopenia (platelets < 50k)' },
+      { type:'REL', text:'High fall risk (elderly, dementia)' },
+      { type:'REL', text:'Uncontrolled hypertension SBP > 160' },
+      { type:'REL', text:'Non-adherence / unable to monitor INR' },
+      { type:'REL', text:'Severe hepatic disease (Child-Pugh C)' },
+    ],
+    ddi: [
+      { drug:'Amiodarone', sev:'HIGH', mechanism:'CYP2C9 + CYP3A4 inhibition → 2–3× INR elevation; life-threatening hemorrhage' },
+      { drug:'Fluconazole / Metronidazole', sev:'HIGH', mechanism:'CYP2C9 inhibition → S-warfarin accumulation → major bleeding' },
+      { drug:'Aspirin / NSAIDs', sev:'HIGH', mechanism:'Antiplatelet effect + mucosal injury → additive bleeding; no INR change' },
+      { drug:'Rifampicin', sev:'HIGH', mechanism:'CYP2C9 and CYP3A4 induction → warfarin levels drop 80% → thrombosis' },
+      { drug:'St. John\'s Wort', sev:'HIGH', mechanism:'CYP induction — significant INR reduction' },
+      { drug:'Ciprofloxacin / Clarithromycin', sev:'MOD', mechanism:'CYP1A2/3A4 inhibition; alter gut flora (vitamin K production)' },
+      { drug:'Statins (especially Fluvastatin)', sev:'MOD', mechanism:'CYP2C9 inhibition — variable INR increase' },
+      { drug:'Vitamin K (foods, supplements)', sev:'MOD', mechanism:'Direct pharmacodynamic antagonism — reduces anticoagulant effect' },
+    ],
+    monitoring: ['INR: weekly until stable, then monthly', 'Signs of bleeding (hematuria, melena, bruising)', 'INR target range per indication', 'Diet consistency (vitamin K intake)', 'Drug changes — reassess INR 3–7 days after any new drug'],
+    moa: 'Inhibits vitamin K epoxide reductase complex 1 (VKORC1), preventing regeneration of reduced vitamin K (KH₂). Without KH₂, γ-carboxylation of glutamate residues on Factors II, VII, IX, X and Proteins C and S cannot occur → non-functional clotting factors. S-enantiomer is 5× more potent than R-enantiomer.',
+  },
+
+  {
+    id: 'atorvastatin',
+    name: 'Atorvastatin',
+    generic: 'atorvastatin calcium',
+    class: 'Statin',
+    classColor: '#3d6b47',
+    indications: ['Hypercholesterolemia (primary/familial)', 'Mixed dyslipidemia', 'CV risk reduction (ASCVD)', 'Post-ACS (high-intensity)', 'Stroke prevention'],
+    organs: [
+      { name:'Liver', role:'Primary site — HMG-CoA reductase inhibition; upregulates LDL receptors', color:'#8c6d46' },
+      { name:'Vasculature', role:'Pleiotropic: improves endothelial function, reduces inflammation', color:'#8c6d46' },
+      { name:'Muscle', role:'Adverse: myopathy/rhabdomyolysis (dose-dependent)', color:'#9c7a7a' },
+    ],
+    pk: {
+      halfLife: '14 h (active metabolites: 20–30 h)',
+      bioavail: '12% (extensive first-pass)',
+      proteinBind: '≥ 98%',
+      vd: '381 L',
+      metabolism: 'Hepatic (CYP3A4)',
+      excretion: 'Biliary/fecal > 95%; renal < 2%',
+      tmax: '1–2 h',
+      onset: 'LDL reduction: 2–4 weeks',
+    },
+    cyp: [
+      { enzyme:'CYP3A4', role:'Substrate (major)' },
+      { enzyme:'P-gp', role:'Substrate' },
+      { enzyme:'OATP1B1', role:'Substrate (hepatic uptake)' },
+    ],
+    metabolismBreakdown: [
+      { pathway:'CYP3A4 (hepatic first-pass)', pct:85 },
+      { pathway:'Other / non-CYP', pct:15 },
+    ],
+    dosing: [
+      { condition:'Moderate-intensity (LDL ↓ 30–49%)', dose:'10–20 mg', freq:'QD (evening preferred)', notes:'' },
+      { condition:'High-intensity (LDL ↓ ≥ 50%)', dose:'40–80 mg', freq:'QD', notes:'Post-ACS, very high ASCVD risk' },
+      { condition:'Renal impairment', dose:'No adjustment', freq:'—', notes:'< 2% renal excretion; safe in CKD' },
+      { condition:'Hepatic impairment (active disease)', dose:'Contraindicated', freq:'—', notes:'Risk of severe hepatotoxicity' },
+      { condition:'Strong CYP3A4 inhibitors (e.g., azole antifungals)', dose:'Max 20 mg', freq:'QD', notes:'Consider alternative statin' },
+      { condition:'Elderly (>70)', dose:'Start low (10–20 mg)', freq:'QD', notes:'Increased myopathy risk; reassess periodically' },
+      { condition:'Pediatric (FH, ≥10yr)', dose:'10–20 mg', freq:'QD', notes:'FDA-approved for homozygous FH' },
+    ],
+    idealPatient: {
+      vitals: [
+        { param:'HR', ideal:'Any', good:[40,200], warn:[35,220], unit:'bpm', note:'No direct HR effect' },
+        { param:'SBP', ideal:'Any', good:[80,200], warn:[70,220], unit:'mmHg', note:'Statin lowers CV risk regardless of BP' },
+        { param:'SpO₂', ideal:'Any', good:[85,100], warn:[80,100], unit:'%', note:'No respiratory effect' },
+      ],
+      demographics: [
+        { key:'Age', val:'Best evidence in 40–75; use with care in >75' },
+        { key:'eGFR', val:'No dose adjustment needed in any stage CKD' },
+        { key:'ALT/AST', val:'Contraindicated in active liver disease; baseline LFTs recommended' },
+        { key:'CK level', val:'Avoid if baseline CK > 5× ULN' },
+        { key:'Pregnancy', val:'CONTRAINDICATED — teratogenic (Category X)' },
+        { key:'Diabetes', val:'Statins slightly increase DM risk (~10%); acceptable given CV benefit' },
+      ],
+      idealFor: [
+        { level:'green', text:'ASCVD (10-yr risk ≥ 7.5%)', note:'ACC/AHA Class I recommendation' },
+        { level:'green', text:'Post-ACS', note:'High-intensity 80 mg (PROVE-IT trial)' },
+        { level:'green', text:'LDL > 190 mg/dL (familial)', note:'Maximum tolerated dose' },
+        { level:'green', text:'DM + age 40–75', note:'Moderate-intensity minimum' },
+        { level:'amber', text:'Age > 75 primary prevention', note:'Net benefit uncertain; individualize' },
+        { level:'red',   text:'Active hepatitis / cirrhosis', note:'Absolute contraindication' },
+      ],
+    },
+    contraindications: [
+      { type:'ABS', text:'Active liver disease or unexplained persistent ALT > 3× ULN' },
+      { type:'ABS', text:'Pregnancy and breastfeeding' },
+      { type:'REL', text:'Unexplained myalgia or CK > 5× ULN' },
+      { type:'REL', text:'History of statin-induced myopathy' },
+      { type:'REL', text:'Strong CYP3A4 inhibitors (dose limit to 20 mg)' },
+      { type:'REL', text:'Hypothyroidism (treat first — increases myopathy risk)' },
+    ],
+    ddi: [
+      { drug:'Cyclosporine', sev:'HIGH', mechanism:'OATP1B1 + CYP3A4 inhibition → massive atorvastatin AUC increase → rhabdomyolysis' },
+      { drug:'Gemfibrozil', sev:'HIGH', mechanism:'OATP1B1 inhibition → 2× statin AUC → severe myopathy/rhabdomyolysis' },
+      { drug:'Azole antifungals (Itraconazole, Ketoconazole)', sev:'HIGH', mechanism:'Strong CYP3A4 inhibition → dose cap at 20 mg' },
+      { drug:'Clarithromycin / Erythromycin', sev:'MOD', mechanism:'CYP3A4 inhibition → elevated atorvastatin; temporary suspension recommended' },
+      { drug:'Amiodarone', sev:'MOD', mechanism:'CYP3A4 inhibition — modest elevation; monitor for myopathy' },
+      { drug:'Colchicine', sev:'MOD', mechanism:'Additive myopathy risk; both compete for P-gp' },
+      { drug:'Digoxin', sev:'LOW', mechanism:'Atorvastatin slightly increases digoxin levels — monitor' },
+      { drug:'Oral contraceptives', sev:'LOW', mechanism:'Atorvastatin inhibits norethindrone/ethinyl estradiol metabolism slightly' },
+    ],
+    monitoring: ['Lipid panel at 4–12 weeks after initiation', 'LFTs at baseline; recheck if symptoms', 'CK only if myalgia symptoms', 'Blood glucose (HbA1c) — statin-induced DM risk', 'Medication adherence at every visit'],
+    moa: 'Competitive inhibitor of HMG-CoA reductase (the rate-limiting step in hepatic cholesterol synthesis). Reduced intracellular cholesterol triggers upregulation of hepatic LDL receptors → increased LDL clearance from plasma. Active metabolites (ortho- and para-hydroxylated) contribute ~70% of activity. Pleiotropic effects: anti-inflammatory, endothelial stabilization, plaque stabilization.',
+  },
+
+  {
+    id: 'metformin',
+    name: 'Metformin',
+    generic: 'metformin hydrochloride',
+    class: 'Biguanide',
+    classColor: '#b06820',
+    indications: ['Type 2 Diabetes Mellitus (first-line)', 'Prediabetes (prevention)', 'PCOS (insulin resistance)', 'Weight management in T2DM', 'Metabolic syndrome'],
+    organs: [
+      { name:'Liver', role:'↓ Hepatic gluconeogenesis (primary effect via AMPK activation)', color:'#8c6d46' },
+      { name:'Intestine', role:'↓ Glucose absorption; GI side effects occur here', color:'#7a6b58' },
+      { name:'Muscle', role:'Improves peripheral insulin sensitivity via GLUT4 upregulation', color:'#9c7a7a' },
+      { name:'Kidney', role:'Excreted unchanged; risk of lactic acidosis if eGFR falls', color:'#4a7c59' },
+    ],
+    pk: {
+      halfLife: '4–8 h (plasma); tissue T½ ~17 h',
+      bioavail: '50–60% (fasting); reduced with food',
+      proteinBind: 'Negligible (< 1%)',
+      vd: '654 L (extensive tissue distribution)',
+      metabolism: 'None — not metabolized',
+      excretion: 'Renal tubular secretion 100% (unchanged)',
+      tmax: '2.5 h (IR); 7 h (ER)',
+      onset: 'Glucose effect: days; max effect: 2–4 weeks',
+    },
+    cyp: [{ enzyme:'None', role:'Not metabolized by CYP enzymes — minimal pharmacokinetic DDIs' }],
+    metabolismBreakdown: [
+      { pathway:'Renal (unchanged, tubular secretion)', pct:100 },
+    ],
+    dosing: [
+      { condition:'T2DM initiation', dose:'500 mg', freq:'BID with meals (or 850 mg QD)', notes:'Uptitrate by 500 mg/week to minimize GI effects' },
+      { condition:'Maintenance (standard)', dose:'1000–2000 mg', freq:'BID', notes:'Max 2550 mg/day (IR); 2000 mg/day (ER)' },
+      { condition:'eGFR 45–60', dose:'Continue; use with caution', freq:'—', notes:'Increased monitoring; reduce dose if declining' },
+      { condition:'eGFR 30–45', dose:'Halve dose; reassess frequently', freq:'—', notes:'FDA: contraindicated < 30 due to lactic acidosis risk' },
+      { condition:'eGFR < 30', dose:'CONTRAINDICATED', freq:'—', notes:'Lactic acidosis risk; discontinue' },
+      { condition:'Iodinated contrast media', dose:'Hold 48h before and after', freq:'—', notes:'Risk of contrast-induced nephropathy → lactic acidosis' },
+      { condition:'Major surgery / acute illness', dose:'Hold perioperatively', freq:'—', notes:'Resume when oral intake and renal function confirmed normal' },
+    ],
+    idealPatient: {
+      vitals: [
+        { param:'HR', ideal:'Any', good:[40,200], warn:[35,220], unit:'bpm', note:'No direct cardiac effect' },
+        { param:'SBP', ideal:'Any', good:[80,220], warn:[70,240], unit:'mmHg', note:'May slightly lower BP via weight/insulin effect' },
+        { param:'SpO₂', ideal:'> 94%', good:[94,100], warn:[88,100], unit:'%', note:'Hypoxia + metformin = lactic acidosis risk' },
+      ],
+      demographics: [
+        { key:'Age', val:'First-line in adults; safe in adolescents ≥10 yr' },
+        { key:'eGFR', val:'Safe ≥45; dose-reduce 30–45; stop <30' },
+        { key:'ALT/AST', val:'Not hepatically metabolized; liver disease OK if eGFR normal' },
+        { key:'Pregnancy', val:'Crosses placenta; used in gestational DM but Insulin preferred' },
+        { key:'B12', val:'Metformin reduces B12 absorption — check annually' },
+      ],
+      idealFor: [
+        { level:'green', text:'T2DM + obesity', note:'Weight-neutral/weight-loss effect' },
+        { level:'green', text:'T2DM + CV disease', note:'UKPDS: mortality benefit' },
+        { level:'green', text:'Prediabetes (prevention)', note:'DPP: 31% reduction in T2DM onset' },
+        { level:'amber', text:'eGFR 30–45', note:'Use at reduced dose with close monitoring' },
+        { level:'red',   text:'eGFR < 30 or AKI', note:'Lactic acidosis risk — contraindicated' },
+        { level:'red',   text:'Severe hepatic impairment', note:'↑ lactate production risk' },
+      ],
+    },
+    contraindications: [
+      { type:'ABS', text:'eGFR < 30 mL/min/1.73m²' },
+      { type:'ABS', text:'Acute metabolic acidosis (including ketoacidosis)' },
+      { type:'ABS', text:'Active, serious infection with hemodynamic instability' },
+      { type:'ABS', text:'Immediately before iodinated contrast procedure' },
+      { type:'REL', text:'eGFR 30–45 (use with caution)' },
+      { type:'REL', text:'Hypoxic states (CHF, respiratory failure, hepatic failure)' },
+      { type:'REL', text:'Heavy alcohol use (independent lactic acidosis risk)' },
+    ],
+    ddi: [
+      { drug:'Iodinated contrast agents', sev:'HIGH', mechanism:'Contrast may cause AKI → metformin accumulation → lactic acidosis' },
+      { drug:'Carbonic anhydrase inhibitors (Topiramate, Acetazolamide)', sev:'MOD', mechanism:'Additive risk of metabolic acidosis / lactic acidosis' },
+      { drug:'Alcohol (chronic heavy use)', sev:'MOD', mechanism:'Potentiates lactic acidosis; inhibits gluconeogenesis' },
+      { drug:'Cimetidine', sev:'MOD', mechanism:'Inhibits tubular secretion of metformin → increased AUC by 40%' },
+      { drug:'Corticosteroids', sev:'MOD', mechanism:'Raise blood glucose — counteracts metformin effect; dose adjustment needed' },
+      { drug:'Loop diuretics (Furosemide)', sev:'LOW', mechanism:'Volume depletion → ↓ eGFR → metformin accumulation' },
+      { drug:'SGLT2 inhibitors', sev:'LOW', mechanism:'Additive hypoglycemia risk low; additive DKA risk (rare)' },
+    ],
+    monitoring: ['eGFR: at initiation, 3–6 monthly, annually', 'HbA1c every 3 months until target, then 6-monthly', 'Vitamin B12 annually (metformin depletes)', 'Lactic acid if symptoms of acidosis (nausea, vomiting, abdominal pain, hyperpnea)', 'Hold before IV contrast and surgery'],
+    moa: 'Activates AMP-activated protein kinase (AMPK) via mitochondrial complex I inhibition (↑ AMP:ATP ratio). AMPK activation suppresses hepatic gluconeogenesis (key effect), enhances peripheral glucose uptake, and reduces fatty acid synthesis. Also inhibits mTOR pathway and may have anti-cancer effects. Does NOT cause hypoglycemia (no insulin secretagogue effect).',
+  },
+
+  {
+    id: 'furosemide',
+    name: 'Furosemide',
+    generic: 'furosemide',
+    class: 'Loop Diuretic',
+    classColor: '#4a7c59',
+    indications: ['Acute pulmonary edema', 'Chronic heart failure (fluid overload)', 'Hypertension (resistant)', 'Nephrotic syndrome / cirrhosis edema', 'Hypercalcemia (acute)'],
+    organs: [
+      { name:'Kidney', role:'Inhibits Na-K-2Cl cotransporter in thick ascending loop of Henle', color:'#4a7c59' },
+      { name:'Heart', role:'↓ Preload → relieves pulmonary congestion; beneficial in acute HF', color:'#c0392b' },
+      { name:'Vasculature', role:'Acute venodilation (prostaglandin-mediated) before diuresis begins', color:'#8c6d46' },
+    ],
+    pk: {
+      halfLife: '1–2 h (normal renal function); up to 9 h in severe CKD',
+      bioavail: '10–90% (oral, highly variable); IV near 100%',
+      proteinBind: '91–97% (albumin)',
+      vd: '0.2 L/kg',
+      metabolism: 'Minimal hepatic; 33% glucuronidation',
+      excretion: 'Renal 88% (active secretion); fecal 12%',
+      tmax: 'Oral: 1–2 h; IV: 30 min',
+      onset: 'IV: 5 min; oral: 30–60 min',
+    },
+    cyp: [{ enzyme:'Minimal CYP', role:'Primarily renal excretion; low CYP interaction burden' }],
+    metabolismBreakdown: [
+      { pathway:'Renal excretion (unchanged + glucuronide)', pct:88 },
+      { pathway:'Fecal', pct:12 },
+    ],
+    dosing: [
+      { condition:'Acute heart failure (IV)', dose:'40–80 mg IV', freq:'Once or BID', notes:'Double oral maintenance dose if switching to IV' },
+      { condition:'Chronic HF (oral maintenance)', dose:'20–160 mg', freq:'QD–BID', notes:'Uptitrate to effective diuresis (0.5–1 kg/day)' },
+      { condition:'Resistant HTN', dose:'20–40 mg', freq:'BID', notes:'Usually combined with other antihypertensives' },
+      { condition:'Nephrotic syndrome', dose:'40–120 mg', freq:'QD', notes:'Oral absorption may be reduced; IV often needed' },
+      { condition:'eGFR < 30 (severe CKD)', dose:'High doses needed', freq:'BID–TID', notes:'Resistance due to reduced tubular secretion; may need 160–480 mg/day' },
+      { condition:'Hepatic cirrhosis', dose:'20–40 mg', freq:'QD', notes:'Often combined with spironolactone (100:40 ratio); monitor electrolytes' },
+    ],
+    idealPatient: {
+      vitals: [
+        { param:'SBP', ideal:'≥ 90 mmHg', good:[90,220], warn:[80,240], unit:'mmHg', note:'Hold if SBP < 90 — risk of pre-renal AKI' },
+        { param:'HR', ideal:'Any', good:[40,200], warn:[35,220], unit:'bpm', note:'Monitor for reflex tachycardia in aggressive diuresis' },
+        { param:'SpO₂', ideal:'Any; goal ↑ in pulmonary edema', good:[88,100], warn:[82,100], unit:'%', note:'Primary use in pulmonary congestion' },
+      ],
+      demographics: [
+        { key:'Age', val:'Any; elderly → higher AKI/electrolyte risk' },
+        { key:'eGFR', val:'Works in all CKD stages; higher doses needed in CKD 3–5' },
+        { key:'ALT/AST', val:'Hepatic edema: co-use spironolactone; hypoalbuminemia impairs absorption' },
+        { key:'Albumin', val:'Low albumin → reduced plasma binding → less reaching tubular site' },
+        { key:'Pregnancy', val:'Category C — used in life-threatening maternal edema' },
+      ],
+      idealFor: [
+        { level:'green', text:'Acute pulmonary edema (IV)', note:'First-line, immediate relief' },
+        { level:'green', text:'Decompensated HF with fluid overload', note:'Core of decongestion strategy' },
+        { level:'green', text:'Hypercalcemia (high-dose IV + saline)', note:'Enhances Ca²⁺ excretion' },
+        { level:'amber', text:'CKD stage 3–4 edema', note:'High doses required; monitor electrolytes' },
+        { level:'red',   text:'Hypokalemia (K⁺ < 3.0 mEq/L, uncorrected)', note:'Worsens hypokalemia — fix first' },
+        { level:'red',   text:'Anuria (complete)', note:'No response; consider alternative' },
+      ],
+    },
+    contraindications: [
+      { type:'ABS', text:'Anuria unresponsive to furosemide challenge' },
+      { type:'ABS', text:'Severe hyponatremia or hypokalemia (uncorrected)' },
+      { type:'ABS', text:'Hypersensitivity (sulfonamide allergy — cross-reactivity debated)' },
+      { type:'REL', text:'Severe volume depletion / dehydration' },
+      { type:'REL', text:'Hepatic coma (precipitates encephalopathy)' },
+      { type:'REL', text:'Concurrent aminoglycosides (ototoxicity)' },
+    ],
+    ddi: [
+      { drug:'Aminoglycosides (Gentamicin, Tobramycin)', sev:'HIGH', mechanism:'Additive ototoxicity and nephrotoxicity — both are concentration-dependent' },
+      { drug:'Lithium', sev:'HIGH', mechanism:'Volume depletion reduces Li renal clearance → toxicity' },
+      { drug:'Digoxin', sev:'HIGH', mechanism:'Furosemide-induced hypokalemia → enhanced digoxin toxicity (arrhythmias)' },
+      { drug:'NSAIDs', sev:'MOD', mechanism:'Reduced prostaglandin synthesis → blunts diuretic response; ↑ AKI risk' },
+      { drug:'ACE inhibitors / ARBs', sev:'MOD', mechanism:'Additive first-dose hypotension; beneficial in HF if titrated' },
+      { drug:'Corticosteroids', sev:'MOD', mechanism:'Additive hypokalemia' },
+      { drug:'Metformin', sev:'LOW', mechanism:'Volume depletion reduces eGFR → metformin accumulation risk' },
+      { drug:'Warfarin', sev:'LOW', mechanism:'Displacement from albumin → transient INR increase' },
+    ],
+    monitoring: ['Daily weight (0.5–1 kg/day target in HF)', 'Electrolytes (K⁺, Na⁺, Mg²⁺) at 1–2 days then weekly', 'Creatinine / eGFR (pre-renal AKI)', 'Blood pressure (orthostatic)', 'Urine output', 'Signs of ototoxicity (tinnitus) with high IV doses'],
+    moa: 'Reversible inhibition of the Na-K-2Cl cotransporter (NKCC2) on the luminal membrane of the thick ascending limb of the loop of Henle. This segment is responsible for reabsorption of ~25% of filtered NaCl. Blockade → massive natriuresis and free water excretion. Independently causes acute venodilation (via COX-2/prostaglandin pathway) within minutes of IV administration — precedes diuresis onset.',
+  },
+
+  {
+    id: 'amiodarone',
+    name: 'Amiodarone',
+    generic: 'amiodarone hydrochloride',
+    class: 'Antiarrhythmic',
+    classColor: '#5a3a70',
+    indications: ['Life-threatening ventricular arrhythmias (VF/VT)', 'Atrial fibrillation (rate and rhythm)', 'Cardiac arrest (ACLS)', 'Paroxysmal SVT (refractory)', 'Post-cardiac surgery arrhythmia prevention'],
+    organs: [
+      { name:'Heart', role:'Multi-channel blockade: Na, K, Ca; β-blockade; bradycardia + ↓ conduction', color:'#c0392b' },
+      { name:'Thyroid', role:'Contains 37% iodine; causes hyper- and hypothyroidism', color:'#5a8a8a' },
+      { name:'Lungs', role:'Pulmonary toxicity (1–17%): pneumonitis → fibrosis', color:'#3a6186' },
+      { name:'Liver', role:'Hepatotoxicity; elevated LFTs in up to 25%', color:'#8c6d46' },
+      { name:'Eyes', role:'Corneal microdeposits (100%), optic neuropathy (rare)', color:'#7c6d9e' },
+    ],
+    pk: {
+      halfLife: '40–55 days (range 26–107 days)',
+      bioavail: '35–65% (highly variable)',
+      proteinBind: '96%',
+      vd: '60 L/kg (massive — adipose accumulation)',
+      metabolism: 'Hepatic (CYP3A4, CYP2C8); active metabolite: desethylamiodarone (DEA)',
+      excretion: 'Biliary/fecal (primary); NO renal dose adjustment needed',
+      tmax: '3–7 h',
+      onset: 'IV: minutes; oral: days–weeks (loading required)',
+    },
+    cyp: [
+      { enzyme:'CYP3A4', role:'Substrate AND inhibitor' },
+      { enzyme:'CYP2C9', role:'Inhibitor (major — warfarin interaction)' },
+      { enzyme:'CYP2D6', role:'Inhibitor' },
+      { enzyme:'P-gp', role:'Inhibitor (digoxin interaction)' },
+    ],
+    metabolismBreakdown: [
+      { pathway:'CYP3A4 / CYP2C8 (hepatic)', pct:70 },
+      { pathway:'Adipose tissue storage / slow release', pct:30 },
+    ],
+    dosing: [
+      { condition:'VF/pulseless VT (ACLS IV)', dose:'300 mg IV push', freq:'Once; repeat 150 mg if needed', notes:'Follow with 1 mg/min infusion × 6h, then 0.5 mg/min' },
+      { condition:'Stable VT (IV loading)', dose:'150 mg IV over 10 min', freq:'Then 1 mg/min × 6h', notes:'' },
+      { condition:'AF rhythm control (oral loading)', dose:'400–600 mg', freq:'TID × 4 weeks', notes:'Then 200 mg QD maintenance' },
+      { condition:'Maintenance (oral)', dose:'100–400 mg', freq:'QD', notes:'Use lowest effective dose to minimize toxicity' },
+      { condition:'Renal impairment', dose:'No dose adjustment', freq:'—', notes:'Excreted biliary/fecal — safe in all CKD stages' },
+      { condition:'Hepatic impairment', dose:'Use with caution', freq:'—', notes:'Monitor LFTs; reduce dose in Child-Pugh B/C' },
+    ],
+    idealPatient: {
+      vitals: [
+        { param:'HR', ideal:'> 50 bpm', good:[50,200], warn:[45,220], unit:'bpm', note:'Amiodarone causes bradycardia; baseline HR matters' },
+        { param:'SBP', ideal:'≥ 90 mmHg', good:[90,220], warn:[80,240], unit:'mmHg', note:'IV amiodarone causes hypotension via vasodilation' },
+        { param:'SpO₂', ideal:'> 94% at baseline', good:[94,100], warn:[90,100], unit:'%', note:'Pulmonary toxicity monitoring essential' },
+      ],
+      demographics: [
+        { key:'Age', val:'Use with extreme caution in elderly (↑ toxicity, ↑ bradycardia)' },
+        { key:'eGFR', val:'No dose adjustment — no renal excretion; safe in CKD' },
+        { key:'ALT/AST', val:'Baseline LFTs required; hold if ALT > 3× ULN' },
+        { key:'TSH', val:'Baseline thyroid required; hyper- and hypothyroidism both possible' },
+        { key:'Chest X-ray', val:'Baseline required for pulmonary toxicity monitoring' },
+      ],
+      idealFor: [
+        { level:'green', text:'Refractory VF/pVT in ACLS', note:'Drug of choice per AHA guidelines' },
+        { level:'green', text:'AF rhythm control when others fail', note:'High efficacy but toxicity burden' },
+        { level:'amber', text:'Long-term AF maintenance', note:'Toxicity accumulates; reassess annually' },
+        { level:'red',   text:'Thyroid disease (active)', note:'Iodine load exacerbates both hyper/hypothyroid' },
+        { level:'red',   text:'Pulmonary fibrosis (existing)', note:'Amiodarone pulmonary toxicity additive' },
+        { level:'red',   text:'Long QT syndrome (drug-induced)', note:'Prolongs QT — torsades de pointes risk' },
+      ],
+    },
+    contraindications: [
+      { type:'ABS', text:'Sinus bradycardia / sick sinus syndrome (without pacemaker)' },
+      { type:'ABS', text:'2nd/3rd degree AV block (without pacemaker)' },
+      { type:'ABS', text:'Cardiogenic shock' },
+      { type:'ABS', text:'Known iodine/amiodarone hypersensitivity' },
+      { type:'REL', text:'Pre-existing pulmonary fibrosis or DLCO < 40% predicted' },
+      { type:'REL', text:'Active thyroid disease' },
+      { type:'REL', text:'Severe hepatic impairment (Child-Pugh C)' },
+      { type:'REL', text:'QTc > 500 ms at baseline' },
+    ],
+    ddi: [
+      { drug:'Warfarin', sev:'HIGH', mechanism:'CYP2C9 + CYP3A4 inhibition → 2–3× INR increase; potentially fatal hemorrhage' },
+      { drug:'Digoxin', sev:'HIGH', mechanism:'P-gp inhibition + reduced renal clearance → digoxin toxicity (arrhythmias)' },
+      { drug:'Simvastatin / Lovastatin', sev:'HIGH', mechanism:'CYP3A4 inhibition → rhabdomyolysis; switch to rosuvastatin' },
+      { drug:'QT-prolonging agents (Haloperidol, Azithromycin, Methadone)', sev:'HIGH', mechanism:'Additive QT prolongation → Torsades de Pointes → VF' },
+      { drug:'β-Blockers / CCBs (Diltiazem, Verapamil)', sev:'HIGH', mechanism:'Additive AV nodal depression → complete heart block, asystole' },
+      { drug:'Metoprolol', sev:'MOD', mechanism:'CYP2D6 inhibition → 2–3× metoprolol levels; bradycardia' },
+      { drug:'Phenytoin', sev:'MOD', mechanism:'Amiodarone inhibits phenytoin metabolism; also phenytoin induces amiodarone metabolism' },
+    ],
+    monitoring: ['Thyroid function (TSH, fT4) every 6 months', 'LFTs every 6 months', 'Chest X-ray + PFTs annually', 'QTc on ECG (hold if > 500 ms or increases > 60 ms)', 'Ophthalmology annually', 'Serum amiodarone + DEA levels if toxicity suspected'],
+    moa: 'Class III antiarrhythmic with multichannel effects. PRIMARY: blocks IKr (rapid delayed rectifier K⁺ channel) → prolongs action potential duration and refractory period. SECONDARY: Na⁺ channel blockade (Class I), Ca²⁺ channel blockade (Class IV), non-competitive β-blockade (Class II). Net effect: slows SA/AV nodal conduction, terminates re-entrant circuits. Contains 37% iodine by weight → thyroid toxicity. Active metabolite DEA also pharmacologically active.',
+  },
+
+  {
+    id: 'morphine',
+    name: 'Morphine Sulfate',
+    generic: 'morphine sulfate',
+    class: 'Opioid Analgesic',
+    classColor: '#6b3a3a',
+    indications: ['Severe acute pain (post-op, trauma)', 'Cancer pain (WHO step III)', 'Acute MI pain (adjunct)', 'Acute pulmonary edema (IV)', 'Dyspnea in palliative care'],
+    organs: [
+      { name:'CNS/Brain', role:'μ-opioid receptor agonism → analgesia, euphoria, respiratory depression', color:'#7c6d9e' },
+      { name:'Respiratory', role:'↓ Respiratory drive — most dangerous adverse effect; dose-dependent', color:'#3a6186' },
+      { name:'GI tract', role:'↓ Peristalsis → constipation; Sphincter of Oddi spasm', color:'#7a6b58' },
+      { name:'Kidney', role:'Active metabolite M6G accumulates in renal failure → prolonged toxicity', color:'#4a7c59' },
+    ],
+    pk: {
+      halfLife: '1.5–4.5 h (morphine); M6G: 2–4 h (longer in CKD)',
+      bioavail: 'Oral: 20–40% (extensive first-pass); IV/SC near 100%',
+      proteinBind: '30–35%',
+      vd: '1–4.7 L/kg',
+      metabolism: 'Hepatic: UGT2B7 → M6G (active, analgesic + toxic) + M3G (inactive, neuroexcitatory)',
+      excretion: 'Renal: M6G and M3G (not CYP metabolized)',
+      tmax: 'IV: immediate; oral: 30–60 min; ER: 3–4 h',
+      onset: 'IV: < 5 min; IM: 10–30 min; oral: 30 min',
+    },
+    cyp: [
+      { enzyme:'UGT2B7', role:'Primary substrate (glucuronidation)' },
+      { enzyme:'CYP3A4', role:'Minor (N-demethylation)' },
+    ],
+    metabolismBreakdown: [
+      { pathway:'UGT2B7 → M6G + M3G (hepatic)', pct:80 },
+      { pathway:'CYP3A4 (N-demethylation)', pct:20 },
+    ],
+    dosing: [
+      { condition:'Acute severe pain (IV)', dose:'2–4 mg IV q2–4h PRN', freq:'', notes:'Titrate to effect; monitor RR and sedation' },
+      { condition:'Cancer pain (oral, standard)', dose:'5–30 mg q4h', freq:'', notes:'Use lowest effective dose; regular + PRN' },
+      { condition:'Controlled release (oral)', dose:'15–200 mg', freq:'Q12h', notes:'Convert from immediate-release after dose stabilization' },
+      { condition:'eGFR 30–60', dose:'Reduce dose 25%', freq:'', notes:'M6G accumulates; increase dosing interval' },
+      { condition:'eGFR 10–30', dose:'Reduce dose 50%; q6–8h', freq:'', notes:'M6G significantly accumulates — consider oxycodone' },
+      { condition:'eGFR < 10 / Dialysis', dose:'AVOID if possible', freq:'', notes:'M6G not dialyzed efficiently; use fentanyl' },
+      { condition:'Hepatic impairment', dose:'Reduce dose 25–50%', freq:'', notes:'Impaired glucuronidation; increased CNS effect' },
+      { condition:'Elderly / frail', dose:'Start 1–2 mg IV; 2.5 mg oral', freq:'', notes:'↑ sensitivity; opioid-naive patients especially' },
+    ],
+    idealPatient: {
+      vitals: [
+        { param:'SpO₂', ideal:'> 94%', good:[94,100], warn:[90,100], unit:'%', note:'Withhold/reduce if SpO₂ < 92% without supplemental O₂' },
+        { param:'RR', ideal:'> 12/min', good:[12,30], warn:[10,35], unit:'/min', note:'Hold if RR < 10/min — respiratory depression' },
+        { param:'SBP', ideal:'≥ 90 mmHg', good:[90,220], warn:[80,240], unit:'mmHg', note:'Morphine causes histamine release → hypotension' },
+      ],
+      demographics: [
+        { key:'Age', val:'Extreme caution > 70; reduce dose by 50% in frail' },
+        { key:'eGFR', val:'Avoid eGFR <30; M6G accumulation → prolonged respiratory depression' },
+        { key:'ALT/AST', val:'Hepatic impairment → increased bioavailability and CNS depression' },
+        { key:'Respiratory', val:'Avoid in moderate-severe COPD, sleep apnea without monitoring' },
+        { key:'Weight', val:'Obesity → ↑ Vd; dosing complex; consider lean body weight' },
+      ],
+      idealFor: [
+        { level:'green', text:'Severe acute pain (healthy adults)', note:'Well-characterized, titratable, reversible' },
+        { level:'green', text:'Cancer pain (palliative)', note:'WHO analgesic ladder step III' },
+        { level:'green', text:'Acute pulmonary edema (IV low dose)', note:'Venodilation + anxiolysis; controversial but used' },
+        { level:'amber', text:'Moderate CKD (eGFR 30–60)', note:'Use at reduced dose with monitoring' },
+        { level:'red',   text:'eGFR < 30', note:'M6G toxicity — use fentanyl instead' },
+        { level:'red',   text:'Sleep apnea without CPAP', note:'Opioid-induced central apnea risk' },
+      ],
+    },
+    contraindications: [
+      { type:'ABS', text:'Significant respiratory depression (RR < 10/min without respiratory support)' },
+      { type:'ABS', text:'Paralytic ileus' },
+      { type:'ABS', text:'Concurrent MAO inhibitor use (within 14 days) — serotonin syndrome/HTN crisis' },
+      { type:'ABS', text:'Acute severe bronchial asthma without resuscitation equipment' },
+      { type:'REL', text:'eGFR < 30 (prefer fentanyl)' },
+      { type:'REL', text:'Raised intracranial pressure' },
+      { type:'REL', text:'Biliary colic (sphincter of Oddi spasm)' },
+      { type:'REL', text:'Sleep apnea' },
+    ],
+    ddi: [
+      { drug:'MAO Inhibitors (Selegiline, Tranylcypromine)', sev:'HIGH', mechanism:'Serotonin syndrome, hypertensive crisis — potentially fatal; 14-day washout' },
+      { drug:'Benzodiazepines (Diazepam, Lorazepam)', sev:'HIGH', mechanism:'Synergistic CNS + respiratory depression — FDA black box warning' },
+      { drug:'Other CNS depressants (Alcohol, Gabapentin)', sev:'HIGH', mechanism:'Additive respiratory depression; risk of fatal overdose' },
+      { drug:'Rifampicin', sev:'MOD', mechanism:'CYP3A4 induction → reduced morphine effect' },
+      { drug:'Cimetidine', sev:'MOD', mechanism:'Reduced morphine metabolism → increased levels' },
+      { drug:'Anticholinergics', sev:'MOD', mechanism:'Additive constipation, urinary retention' },
+      { drug:'Naloxone / Naltrexone', sev:'MOD', mechanism:'Reversal agent — precipitates acute withdrawal in opioid-dependent patients' },
+    ],
+    monitoring: ['Respiratory rate (RR < 10/min → hold, administer naloxone)', 'Pain scores (target ≤ 3/10 NRS)', 'Sedation scale (Pasero opioid sedation scale)', 'SpO₂ continuous for IV administration', 'Bowel function (constipation prophylaxis mandatory)', 'Signs of dependence in long-term use'],
+    moa: 'Full μ-opioid receptor agonist (μ1: analgesia, sedation, euphoria; μ2: respiratory depression, GI dysmotility, physical dependence). Activates Gi/Go-coupled receptors → ↓ cAMP, ↑ K⁺ conductance (hyperpolarization), ↓ Ca²⁺ influx → reduced neuronal excitability. Also acts at δ and κ receptors. Key metabolite M6G (morphine-6-glucuronide) is 50–100× more potent than morphine at μ receptor and accumulates critically in renal failure.',
+  },
+];
+
+// ══════════════════════════════════════════════════
+// DRUG CLASS COLOR MAP
+// ══════════════════════════════════════════════════
+const ALL_CLASSES = [...new Set(DRUGS.map(d => d.class))];
+
+// ══════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════
+let selectedDrug = null;
+let activeClasses = new Set();
+let currentMeds = [];
+let searchQuery = '';
+
+// ══════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  buildClassFilter();
+  renderDrugList();
+  buildIxGrid();
+});
+
+// ══════════════════════════════════════════════════
+// TAB SWITCHING
+// ══════════════════════════════════════════════════
+function switchTab(tab) {
+  document.getElementById('tab-drugs').classList.toggle('active', tab === 'drugs');
+  document.getElementById('tab-ix').classList.toggle('active', tab === 'ix');
+  document.getElementById('drug-view').style.display = tab === 'drugs' ? 'flex' : 'none';
+  document.getElementById('ix-view').style.display = tab === 'ix' ? 'block' : 'none';
+}
+
+// ══════════════════════════════════════════════════
+// DRUG LIST
+// ══════════════════════════════════════════════════
+function buildClassFilter() {
+  const wrap = document.getElementById('class-filter');
+  ALL_CLASSES.forEach(cls => {
+    const chip = document.createElement('button');
+    chip.className = 'cls-chip';
+    chip.textContent = cls;
+    chip.onclick = () => {
+      if (activeClasses.has(cls)) activeClasses.delete(cls);
+      else activeClasses.add(cls);
+      chip.classList.toggle('on', activeClasses.has(cls));
+      renderDrugList();
+    };
+    wrap.appendChild(chip);
+  });
+}
+
+function filterDrugs() {
+  searchQuery = document.getElementById('drug-search').value.toLowerCase();
+  renderDrugList();
+}
+
+function renderDrugList() {
+  const list = document.getElementById('drug-list');
+  list.innerHTML = '';
+  const filtered = DRUGS.filter(d => {
+    const matchSearch = !searchQuery || d.name.toLowerCase().includes(searchQuery) || d.class.toLowerCase().includes(searchQuery) || d.generic.toLowerCase().includes(searchQuery);
+    const matchClass = activeClasses.size === 0 || activeClasses.has(d.class);
+    return matchSearch && matchClass;
+  });
+  filtered.forEach(d => {
+    const item = document.createElement('div');
+    item.className = 'drug-item' + (selectedDrug?.id === d.id ? ' active' : '');
+    item.onclick = () => selectDrug(d.id);
+    item.innerHTML = `
+      <div class="drug-item-dot" style="background:${d.classColor};"></div>
+      <div>
+        <div class="drug-item-name">${d.name}</div>
+        <div class="drug-item-cls">${d.class}</div>
+      </div>`;
+    list.appendChild(item);
+  });
+}
+
+// ══════════════════════════════════════════════════
+// DRUG DETAIL
+// ══════════════════════════════════════════════════
+function selectDrug(id) {
+  selectedDrug = DRUGS.find(d => d.id === id);
+  renderDrugList();
+  renderDetail();
+  evalCompat();
+}
+
+function renderDetail() {
+  const d = selectedDrug;
+  if (!d) return;
+  document.getElementById('empty-state').style.display = 'none';
+  const dc = document.getElementById('detail-content');
+  dc.style.display = 'flex';
+  dc.innerHTML = '';
+  dc.className = 'fade-in';
+
+  // Header
+  const hdr = document.createElement('div');
+  hdr.id = 'detail-header';
+  hdr.innerHTML = `
+    <div class="detail-name">${d.name}</div>
+    <div class="detail-generic">${d.generic}</div>
+    <div class="detail-tags">
+      <span class="tag tag-brown">${d.class}</span>
+      ${d.indications.slice(0,3).map(i => `<span class="tag tag-blue">${i}</span>`).join('')}
+      ${d.indications.length > 3 ? `<span class="tag tag-blue">+${d.indications.length - 3} more</span>` : ''}
+    </div>
+    <div style="margin-top:12px;font-size:11px;line-height:1.7;color:var(--muted);max-width:700px;">${d.moa}</div>
+  `;
+  dc.appendChild(hdr);
+
+  // Body: 2-column grid
+  const body = document.createElement('div');
+  body.id = 'detail-body';
+
+  // LEFT column
+  const leftCol = document.createElement('div');
+  leftCol.className = 'detail-col';
+
+  // PK section
+  leftCol.innerHTML += `
+    <div class="section-hdr">Pharmacokinetics</div>
+    <div class="pk-grid">
+      ${[
+        ['Half-life', d.pk.halfLife, ''],
+        ['Bioavailability', d.pk.bioavail, ''],
+        ['Protein Binding', d.pk.proteinBind, ''],
+        ['Vol. of Distribution', d.pk.vd, ''],
+        ['Tmax', d.pk.tmax, ''],
+        ['Onset', d.pk.onset, ''],
+        ['Metabolism', d.pk.metabolism, ''],
+        ['Excretion', d.pk.excretion, ''],
+      ].map(([lbl,val]) => `
+        <div class="pk-cell">
+          <div class="pk-label">${lbl}</div>
+          <div class="pk-val">${val}</div>
+        </div>`).join('')}
+    </div>
+
+    <div class="section-hdr" style="margin-top:16px;">Metabolism Pathways</div>
+    ${d.metabolismBreakdown.map(m => `
+      <div class="metab-row">
+        <div class="metab-label">${m.pathway.split(' ')[0]}</div>
+        <div class="metab-bar"><div class="metab-fill" style="width:${m.pct}%;background:var(--brown);"></div></div>
+        <div class="metab-pct">${m.pct}%</div>
+      </div>`).join('')}
+
+    <div style="margin-top:6px;">
+      ${d.cyp.map(c => `
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:4px;">
+          <span class="tag tag-amber" style="font-size:8px;">${c.enzyme}</span>
+          <span style="font-size:10px;color:var(--muted);">${c.role}</span>
+        </div>`).join('')}
+    </div>
+
+    <div class="section-hdr" style="margin-top:16px;">Dosing by Condition</div>
+    <table class="dose-table">
+      <thead>
+        <tr>
+          <th>Condition</th>
+          <th>Dose</th>
+          <th>Frequency</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${d.dosing.map(row => `
+          <tr>
+            <td>${row.condition}</td>
+            <td>${row.dose}</td>
+            <td>${row.freq}</td>
+            <td>${row.notes}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>
+
+    <div class="section-hdr" style="margin-top:16px;">Target Organs</div>
+    <div class="organ-targets">
+      ${d.organs.map(o => `
+        <div class="organ-chip">
+          <div class="organ-chip-dot" style="background:${o.color};"></div>
+          <div>
+            <div style="font-weight:700;font-size:11px;">${o.name}</div>
+            <div style="font-size:9px;color:var(--muted);">${o.role}</div>
+          </div>
+        </div>`).join('')}
+    </div>
+  `;
+
+  // RIGHT column
+  const rightCol = document.createElement('div');
+  rightCol.className = 'detail-col';
+
+  rightCol.innerHTML = `
+    <div class="section-hdr">Ideal Patient Profile</div>
+    <div class="profile-block">
+      <div class="profile-block-title">Vital Sign Targets</div>
+      ${d.idealPatient.vitals.map(v => `
+        <div style="margin-bottom:8px;">
+          <div class="profile-row">
+            <span class="profile-key">${v.param}</span>
+            <span class="profile-val">${v.ideal}</span>
+          </div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);">${v.note}</div>
+        </div>`).join('')}
+    </div>
+
+    <div class="profile-block">
+      <div class="profile-block-title">Best-Fit Scenarios</div>
+      ${d.idealPatient.idealFor.map(i => `
+        <div class="ideal-range">
+          <div class="ideal-dot ideal-${i.level}"></div>
+          <span class="ideal-txt">${i.text}</span>
+          <span class="ideal-note">— ${i.note}</span>
+        </div>`).join('')}
+    </div>
+
+    <div class="profile-block">
+      <div class="profile-block-title">Demographic / Lab Factors</div>
+      ${d.idealPatient.demographics.map(dem => `
+        <div class="profile-row">
+          <span class="profile-key">${dem.key}</span>
+          <span class="profile-val" style="font-size:10px;max-width:180px;text-align:right;line-height:1.4;">${dem.val}</span>
+        </div>`).join('')}
+    </div>
+
+    <div class="section-hdr" style="margin-top:16px;">Contraindications</div>
+    ${d.contraindications.map(c => `
+      <div class="contra-item ${c.type === 'ABS' ? 'contra-abs' : 'contra-rel'}">
+        <span class="contra-label" style="color:${c.type === 'ABS' ? 'var(--red)' : 'var(--amber)'};">${c.type}</span>
+        <span>${c.text}</span>
+      </div>`).join('')}
+
+    <div class="section-hdr" style="margin-top:16px;">Drug-Drug Interactions</div>
+    ${d.ddi.map(ddi => `
+      <div class="ddi-item">
+        <div>
+          <div class="ddi-drug">${ddi.drug}</div>
+          <div class="ddi-mech">${ddi.mechanism}</div>
+        </div>
+        <span class="sev-badge sev-${ddi.sev}">${ddi.sev}</span>
+      </div>`).join('')}
+
+    <div class="section-hdr" style="margin-top:16px;">Monitoring Parameters</div>
+    <div style="display:flex;flex-direction:column;gap:4px;">
+      ${d.monitoring.map(m => `
+        <div style="display:flex;gap:8px;font-size:11px;line-height:1.5;">
+          <span style="color:var(--tan);flex-shrink:0;">▸</span>
+          <span>${m}</span>
+        </div>`).join('')}
+    </div>
+  `;
+
+  body.appendChild(leftCol);
+  body.appendChild(rightCol);
+  dc.appendChild(body);
+}
+
+// ══════════════════════════════════════════════════
+// COMPATIBILITY EVALUATOR
+// ══════════════════════════════════════════════════
+function evalCompat() {
+  const d = selectedDrug;
+  const body = document.getElementById('compat-body');
+  if (!d) {
+    body.innerHTML = '<div style="font-size:11px;color:var(--muted);font-style:italic;">Select a drug above.</div>';
+    return;
+  }
+
+  const sbp  = parseFloat(document.getElementById('v-sbp').value) || 120;
+  const dbp  = parseFloat(document.getElementById('v-dbp').value) || 80;
+  const hr   = parseFloat(document.getElementById('v-hr').value)  || 72;
+  const spo2 = parseFloat(document.getElementById('v-spo2').value)|| 98;
+  const temp = parseFloat(document.getElementById('v-temp').value)|| 37;
+  const rr   = parseFloat(document.getElementById('v-rr').value)  || 16;
+  const age  = parseFloat(document.getElementById('v-age').value) || 55;
+  const wt   = parseFloat(document.getElementById('v-wt').value)  || 75;
+  const egfr = parseFloat(document.getElementById('v-egfr').value)|| 85;
+  const alt  = parseFloat(document.getElementById('v-alt').value) || 28;
+
+  const vitals = { sbp, dbp, hr, spo2, rr, age, egfr, alt };
+  const findings = [];
+  let score = 100;
+
+  // Evaluate each vital against ideal ranges
+  d.idealPatient.vitals.forEach(v => {
+    const val = vitals[v.param.toLowerCase().replace(/[^a-z0-9]/g,'')] ||
+                vitals[{HR:'hr',SBP:'sbp','SpO₂':'spo2',RR:'rr'}[v.param]];
+    if (val === undefined) return;
+    const inGood = val >= v.good[0] && val <= v.good[1];
+    const inWarn = val >= v.warn[0] && val <= v.warn[1];
+    if (!inWarn) {
+      findings.push({ level:'red', text:`${v.param} ${val} ${v.unit}: ${v.note}` });
+      score -= 30;
+    } else if (!inGood) {
+      findings.push({ level:'amber', text:`${v.param} ${val} ${v.unit}: ${v.note}` });
+      score -= 12;
+    } else {
+      findings.push({ level:'green', text:`${v.param} ${val} ${v.unit}: within ideal range` });
     }
   });
-  const leg = document.getElementById('chartLegend');
-  leg.innerHTML = TRACKED.map(oi=>`
-    <div style="display:flex;align-items:center;gap:3px;">
-      <div style="width:10px;height:2px;background:${ORGANS[oi].color};border-radius:1px;"></div>
-      <span class="mono" style="font-size:9px;color:var(--muted);">${ORGANS[oi].abbr}</span>
+
+  // eGFR check against dosing notes
+  const hasEgfrWarning = d.dosing.some(row =>
+    row.condition.toLowerCase().includes('egfr') ||
+    row.condition.toLowerCase().includes('renal')
+  );
+  if (hasEgfrWarning) {
+    if (egfr < 15) {
+      findings.push({ level:'red', text:`eGFR ${egfr}: Severe CKD — check dosing table carefully` });
+      score -= 20;
+    } else if (egfr < 30) {
+      findings.push({ level:'amber', text:`eGFR ${egfr}: Dose adjustment likely required` });
+      score -= 10;
+    } else if (egfr < 60) {
+      findings.push({ level:'amber', text:`eGFR ${egfr}: Monitor; see dosing table` });
+      score -= 5;
+    } else {
+      findings.push({ level:'green', text:`eGFR ${egfr}: Renal function adequate` });
+    }
+  }
+
+  // Age check
+  if (age >= 75) {
+    findings.push({ level:'amber', text:`Age ${age}: Start at lower dose; increased sensitivity` });
+    score -= 8;
+  }
+
+  // Hepatic check
+  if (alt > 120) {
+    findings.push({ level:'red', text:`ALT ${alt} U/L: Significant hepatic stress — review hepatic dosing` });
+    score -= 15;
+  } else if (alt > 60) {
+    findings.push({ level:'amber', text:`ALT ${alt} U/L: Mildly elevated — monitor` });
+    score -= 5;
+  }
+
+  // Med interactions
+  const medInteractions = [];
+  currentMeds.forEach(med => {
+    d.ddi.forEach(ddi => {
+      if (ddi.drug.toLowerCase().includes(med.toLowerCase()) ||
+          med.toLowerCase().includes(ddi.drug.toLowerCase().split(' ')[0])) {
+        medInteractions.push({ med, ddi });
+        if (ddi.sev === 'HIGH') score -= 35;
+        else if (ddi.sev === 'MOD') score -= 15;
+        else score -= 5;
+      }
+    });
+  });
+
+  score = Math.max(0, Math.min(100, Math.round(score)));
+  const scoreColor = score >= 75 ? 'var(--green)' : score >= 50 ? 'var(--amber)' : 'var(--red)';
+  const scoreLabel = score >= 80 ? 'Well-suited' : score >= 60 ? 'Use with caution' : score >= 40 ? 'Significant concerns' : 'Avoid / reassess';
+
+  let html = `
+    <div class="compat-score-wrap">
+      <div class="compat-score" style="color:${scoreColor};">${score}</div>
+      <div>
+        <div style="font-weight:700;font-size:12px;color:${scoreColor};">${scoreLabel}</div>
+        <div class="compat-label">for ${d.name}</div>
+      </div>
+    </div>`;
+
+  if (medInteractions.length > 0) {
+    html += `<div style="background:rgba(158,53,32,0.06);border:1px solid rgba(158,53,32,0.2);border-radius:3px;padding:8px;margin-bottom:8px;">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--red);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:5px;">⚠ Med Interactions Detected</div>
+      ${medInteractions.map(({med, ddi}) => `
+        <div style="font-family:'JetBrains Mono',monospace;font-size:9px;margin-bottom:4px;line-height:1.5;">
+          <span style="font-weight:500;">${med}</span> ↔ ${ddi.drug.split('/')[0].trim()}
+          <span class="sev-badge sev-${ddi.sev}" style="margin-left:4px;">${ddi.sev}</span>
+          <div style="color:var(--muted);font-size:8px;">${ddi.mechanism.substring(0,80)}…</div>
+        </div>`).join('')}
+    </div>`;
+  }
+
+  findings.forEach(f => {
+    const colors = { green:'var(--green)', amber:'var(--amber)', red:'var(--red)' };
+    html += `<div class="compat-item">
+      <div class="compat-dot" style="background:${colors[f.level]};margin-top:5px;"></div>
+      <span>${f.text}</span>
+    </div>`;
+  });
+
+  body.innerHTML = html;
+}
+
+// ══════════════════════════════════════════════════
+// MED LIST
+// ══════════════════════════════════════════════════
+function addMed() {
+  const inp = document.getElementById('med-input');
+  const val = inp.value.trim();
+  if (!val || currentMeds.includes(val)) { inp.value=''; return; }
+  currentMeds.push(val);
+  inp.value = '';
+  renderMedList();
+  evalCompat();
+}
+
+function removeMed(med) {
+  currentMeds = currentMeds.filter(m => m !== med);
+  renderMedList();
+  evalCompat();
+}
+
+function renderMedList() {
+  const list = document.getElementById('med-list');
+  list.innerHTML = currentMeds.map(m => `
+    <div class="med-tag">
+      <span>${m}</span>
+      <span class="med-rm" onclick="removeMed('${m}')">✕</span>
     </div>`).join('');
 }
 
-function updateChart(){
-  if(!chart) return;
-  chart.data.labels.push(S.t.toFixed(1));
-  if(chart.data.labels.length>150) chart.data.labels.shift();
-  TRACKED.forEach((oi,ii)=>{
-    chart.data.datasets[ii].data.push(S.C[oi]);
-    if(chart.data.datasets[ii].data.length>150) chart.data.datasets[ii].data.shift();
-  });
-  chart.update('none');
-}
-
-// ── BAYESIAN ENGINE ──────────────────────────────
-const DRUGS = [
-  { id:'metoprolol',  name:'Metoprolol',    cls:'β-Blocker',         dose:'25–100mg', freq:'BID', target:[1],     tox:.15, eff:.82,
-    moa:'Selective β₁-blockade reduces myocardial O₂ demand and catecholamine-driven inflammation.',
-    phys:'Lowers pressure gradient ∇P at HRT node in the N-S flow term.' },
-  { id:'lisinopril',  name:'Lisinopril',    cls:'ACE Inhibitor',     dose:'5–40mg',   freq:'QD',  target:[1,4,9], tox:.12, eff:.79,
-    moa:'ACE inhibition reduces angiotensin II, lowering vascular resistance.',
-    phys:'Attenuates coupling constant κ on BLD→KDN and HRT→BLD edges.' },
-  { id:'prednisolone',name:'Prednisolone',  cls:'Corticosteroid',    dose:'5–60mg',   freq:'QD',  target:[0,1,2,3,7], tox:.35, eff:.88,
-    moa:'NF-κB suppression reduces cytokine cascade and systemic inflammation.',
-    phys:'Directly reduces the source term S(x,t) in the diffusion equation.' },
-  { id:'metformin',   name:'Metformin',     cls:'Biguanide',         dose:'500–2000mg',freq:'BID',target:[3,8],   tox:.08, eff:.75,
-    moa:'AMPK activation improves hepatic insulin sensitivity.',
-    phys:'Modulates LVR and PAN decay rates k_i via metabolic correction.' },
-  { id:'furosemide',  name:'Furosemide',    cls:'Loop Diuretic',     dose:'20–80mg',  freq:'QD',  target:[1,4],   tox:.22, eff:.71,
-    moa:'Na-K-2Cl cotransporter inhibition increases urine output, reducing preload.',
-    phys:'Decreases ∇P at KDN, reducing N-S driven concentration flow.' },
-  { id:'atorvastatin',name:'Atorvastatin',  cls:'Statin',            dose:'10–80mg',  freq:'QHS', target:[3,9],   tox:.10, eff:.84,
-    moa:'HMG-CoA reductase inhibition reduces LDL-mediated vascular inflammation.',
-    phys:'Reduces diffusion coefficient D on the LVR-BLD edge.' },
-  { id:'amoxicillin', name:'Amoxicillin',   cls:'Antibiotic (PCN)',  dose:'500mg',    freq:'TID', target:[2,5,6], tox:.09, eff:.78,
-    moa:'β-Lactam cell wall inhibition eliminates pulmonary/GI infection-driven cytokines.',
-    phys:'Removes pathogen-driven S term at LNG, STM, INT nodes.' },
-  { id:'omeprazole',  name:'Omeprazole',    cls:'PPI',               dose:'20–40mg',  freq:'QD',  target:[5],     tox:.06, eff:.68,
-    moa:'H⁺/K⁺-ATPase inhibition; gastroprotection during multi-drug regimens.',
-    phys:'Reduces STM node concentration via mucosal protection.' },
-  { id:'spironolactone',name:'Spironolactone',cls:'Aldo. Antagonist',dose:'25–50mg',  freq:'QD',  target:[1,4,3], tox:.18, eff:.72,
-    moa:'Aldosterone antagonism reduces myocardial and renal fibrosis.',
-    phys:'Modifies KDN and HRT decay rates; lowers fibrotic LVR→HRT coupling.' },
-];
-const DDI = {
-  'metoprolol-furosemide':   {sev:'LOW',  note:'Additive BP reduction'},
-  'metoprolol-lisinopril':   {sev:'LOW',  note:'Synergistic antihypertensive'},
-  'prednisolone-metformin':  {sev:'MOD',  note:'Prednisolone elevates glucose'},
-  'prednisolone-furosemide': {sev:'MOD',  note:'Additive hypokalemia risk'},
-  'furosemide-spironolactone':{sev:'LOW', note:'Potassium-sparing combination'},
-  'lisinopril-spironolactone':{sev:'HIGH',note:'Hyperkalemia risk — monitor K⁺'},
-  'metformin-furosemide':    {sev:'MOD',  note:'Monitor renal function'},
-};
-function getDDI(a,b){ return DDI[`${a}-${b}`]||DDI[`${b}-${a}`]||null; }
-function doseM(drug){
-  let m=1;
-  m *= (80/Math.max(P.renal,10))**.3;
-  m *= (1/Math.max(P.hep,.1))**.2;
-  m *= (P.age/45)**.15;
-  return Math.min(2,Math.max(.25,m));
-}
-function bayesian(){
-  const scored = DRUGS.map(d=>{
-    const load = d.target.reduce((s,i)=>s+S.C[i],0)/d.target.length;
-    let eff = d.eff * (1-(P.age-45)*.002);
-    if(['atorvastatin','prednisolone','metoprolol'].includes(d.id)) eff *= P.hep;
-    let tox = d.tox;
-    if(d.id==='metformin'&&P.renal<30) tox+=.4;
-    if(activeComorbs.has('dm')&&['metformin','omeprazole'].includes(d.id)) eff*=1.2;
-    if(activeComorbs.has('htn')&&['lisinopril','metoprolol','furosemide'].includes(d.id)) eff*=1.2;
-    if(activeComorbs.has('ckd')&&d.id==='furosemide') eff*=.7;
-    if(activeComorbs.has('copd')&&d.id==='metoprolol'){ eff*=.6; tox+=.1; }
-    if(activeComorbs.has('af')&&d.id==='metoprolol') eff*=1.3;
-    const post = (load*.6 + eff*.4) * (1-tox*.5);
-    return {d,post,eff,tox,load};
-  });
-  scored.sort((a,b)=>b.post-a.post);
-  const sel = scored.slice(0,5);
-  // safety
-  let pen=0;
-  for(let i=0;i<sel.length;i++) for(let j=i+1;j<sel.length;j++){
-    const ddi=getDDI(sel[i].d.id,sel[j].d.id);
-    if(ddi){ pen+={HIGH:25,MOD:12,LOW:3}[ddi.sev]||0; }
-    pen += (sel[i].d.tox+sel[j].d.tox)*5;
-  }
-  return {sel, safety:Math.max(0,Math.min(100,Math.round(95-pen)))};
-}
-
-// ── RENDER TREATMENT ────────────────────────────
-function renderPlan(result){
-  const container = document.getElementById('drugCards');
-  container.innerHTML='';
-  result.sel.forEach((item,idx)=>{
-    const {d,eff,tox,post} = item;
-    const ddis = result.sel.filter(o=>o.d.id!==d.id)
-      .map(o=>{ const r=getDDI(d.id,o.d.id); return r?`${o.d.name}: ${r.sev}`:null; }).filter(Boolean);
+// ══════════════════════════════════════════════════
+// INTERACTION CHECKER GRID
+// ══════════════════════════════════════════════════
+function buildIxGrid() {
+  const grid = document.getElementById('ix-grid');
+  DRUGS.forEach(d => {
+    if (d.ddi.length === 0) return;
     const card = document.createElement('div');
-    card.className='fade-in';
-    card.style.cssText=`background:white;border:1px solid var(--tan);border-left:3px solid ${d.tox>.3?'var(--red)':d.tox>.15?'#c09040':'var(--green)'};border-radius:4px;padding:12px;animation-delay:${idx*.07}s;opacity:0;`;
-    card.innerHTML=`
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
-        <div>
-          <div style="font-size:13px;font-weight:600;">${d.name}</div>
-          <div class="mono" style="font-size:9px;color:var(--muted);">${d.cls}</div>
-        </div>
-        <div style="text-align:right;">
-          <div class="mono" style="font-size:11px;">${d.dose}</div>
-          <div class="mono" style="font-size:9px;color:var(--muted);">${d.freq}</div>
-        </div>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px;">
-        ${[['Efficacy',Math.round(eff*100),'var(--green)'],['Toxicity',Math.round(tox*100),tox>.3?'var(--red)':tox>.15?'#c09040':'var(--green)'],['Score',Math.round(post*100),'var(--blue)']].map(([lbl,val,clr])=>`
-        <div>
-          <div style="font-size:8px;color:var(--muted);margin-bottom:3px;">${lbl}</div>
-          <div style="height:3px;background:var(--beige);border-radius:2px;overflow:hidden;"><div style="height:100%;width:${val}%;background:${clr};border-radius:2px;transition:width 0.6s ease;"></div></div>
-          <div class="mono" style="font-size:9px;color:${clr};margin-top:2px;">${val}%</div>
+    card.className = 'ix-card';
+    card.innerHTML = `
+      <div class="ix-card-title">${d.name}</div>
+      <div class="ix-card-cls">${d.class}</div>
+      ${d.ddi.map(ddi => `
+        <div class="ix-pair">
+          <div>
+            <div class="ix-pair-drug">${ddi.drug}</div>
+            <div class="ix-pair-note">${ddi.mechanism.substring(0, 70)}${ddi.mechanism.length > 70 ? '…' : ''}</div>
+          </div>
+          <span class="sev-badge sev-${ddi.sev}">${ddi.sev}</span>
         </div>`).join('')}
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:6px;">
-        ${d.target.map(oi=>`<span style="font-size:9px;background:var(--beige);border:1px solid var(--tan);border-radius:2px;padding:1px 6px;" class="mono">${ORGANS[oi].abbr}</span>`).join('')}
-      </div>
-      ${ddis.length?`<div class="mono" style="font-size:9px;color:#c09040;margin-bottom:6px;">${ddis.map(w=>`⚠ ${w}`).join(' · ')}</div>`:''}
-      <details>
-        <summary style="font-size:11px;color:var(--brown);">Rationale ▸</summary>
-        <div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--beige);">
-          <div style="font-size:11px;color:var(--dark);line-height:1.6;margin-bottom:4px;">${d.moa}</div>
-          <div class="mono" style="font-size:9px;color:var(--muted);line-height:1.6;">⚛ ${d.phys}</div>
-        </div>
-      </details>
     `;
-    container.appendChild(card);
-  });
-  // safety arc
-  const arc = document.getElementById('safeArc');
-  const circ = 2*Math.PI*28;
-  arc.style.strokeDashoffset = circ*(1-result.safety/100);
-  arc.style.stroke = result.safety>=75?'var(--green)':result.safety>=50?'#c09040':'var(--red)';
-  document.getElementById('safeScore').textContent = result.safety;
-  const c = result.safety>=75?'Low interaction risk.':result.safety>=50?'Moderate risk — monitor closely.':'High DDI burden — review plan.';
-  document.getElementById('safeDesc').textContent = c;
-  document.getElementById('planTime').textContent = new Date().toTimeString().slice(0,8);
-}
-
-function log(msg){
-  const el=document.getElementById('logEl');
-  el.innerHTML+=`<br/>${msg}`;
-  el.scrollTop=el.scrollHeight;
-}
-
-// ── SIM CONTROL ─────────────────────────────────
-function runSim(){
-  readP();
-  S.C=new Float64Array(N); S.t=0; S.iter=0;
-  S.history=Array.from({length:N},()=>[]);
-  if(chart){ chart.data.labels=[]; chart.data.datasets.forEach(d=>d.data=[]); chart.update(); }
-  S.C[S.origin]=Math.min(1,.85+P.inflam*.15);
-  if(simInterval) clearInterval(simInterval);
-  playing=true;
-  document.getElementById('playBtn').textContent='⏸ Pause';
-  document.getElementById('simStatus').textContent='Running';
-  document.getElementById('simStatus').style.color='var(--green)';
-  log(`Simulation started — origin: ${ORGANS[S.origin].name}`);
-  log(`D=${P.diff.toFixed(2)}, age=${P.age}, renal=${P.renal}`);
-  let steps=0;
-  simInterval=setInterval(()=>{
-    if(!playing) return;
-    for(let i=0;i<3;i++) step();
-    steps+=3; draw();
-    if(steps%6===0) updateChart();
-    updateSB();
-    if(steps%60===0){
-      const r=bayesian(); renderPlan(r);
-    }
-    if(steps>=500){
-      clearInterval(simInterval); simInterval=null; playing=false;
-      document.getElementById('playBtn').textContent='▶ Play';
-      document.getElementById('simStatus').textContent='Converged';
-      document.getElementById('simStatus').style.color='var(--blue)';
-      const r=bayesian(); renderPlan(r);
-      log(`Converged at t=${S.t.toFixed(2)} — Safety: ${r.safety}/100`);
-    }
-  },30);
-}
-
-function togglePlay(){
-  playing=!playing;
-  document.getElementById('playBtn').textContent=playing?'⏸ Pause':'▶ Play';
-}
-
-function resetSim(){
-  if(simInterval){clearInterval(simInterval);simInterval=null;}
-  playing=false;
-  S.C=new Float64Array(N); S.t=0; S.iter=0;
-  S.history=Array.from({length:N},()=>[]);
-  if(chart){ chart.data.labels=[]; chart.data.datasets.forEach(d=>d.data=[]); chart.update(); }
-  draw();
-  document.getElementById('simStatus').textContent='Idle';
-  document.getElementById('simStatus').style.color='';
-  document.getElementById('playBtn').textContent='▶ Play';
-  updateSB();
-}
-
-function updateSB(){
-  document.getElementById('tStep').textContent=S.t.toFixed(3);
-  document.getElementById('sbIter').textContent=`iter: ${S.iter}`;
-  const pk=Array.from(S.C).reduce((mi,v,i,a)=>v>a[mi]?i:mi,0);
-  document.getElementById('sbPeak').textContent=`peak: ${ORGANS[pk].name} (${S.C[pk].toFixed(3)})`;
-  document.getElementById('sbMsg').textContent=playing?`Diffusing from ${ORGANS[S.origin].abbr}…`:S.iter>0?'Complete':'Awaiting input';
-}
-
-// ── PARAMS ──────────────────────────────────────
-function readP(){
-  P.age   =parseInt(document.getElementById('sAge').value);
-  P.meta  =parseFloat(document.getElementById('sMeta').value)*0.1;
-  P.renal =parseFloat(document.getElementById('sRenal').value);
-  P.inflam=parseFloat(document.getElementById('sInflam').value)*0.01;
-  P.diff  =parseFloat(document.getElementById('sDiff').value)*0.01;
-  P.hep   =parseFloat(document.getElementById('sHep').value)/100;
-}
-function sl(el,lid,unit,m=1,sp=false){
-  const v=parseFloat(el.value)*m;
-  document.getElementById(lid).textContent=sp?v.toFixed(2)+' '+unit:(Number.isInteger(v)?v:v.toFixed(1))+' '+unit;
-  readP();
-}
-
-// ── ORIGIN / COMORBS ────────────────────────────
-function initOrigin(){
-  const c=document.getElementById('originBtns');
-  ORGANS.forEach(o=>{
-    const b=document.createElement('button');
-    b.id=`ob-${o.id}`;
-    b.style.cssText='display:flex;align-items:center;gap:7px;background:white;border:1px solid var(--tan);border-radius:3px;padding:5px 9px;font-family:Lora,serif;font-size:11px;cursor:pointer;text-align:left;width:100%;color:var(--dark);transition:border-color 0.15s;';
-    b.innerHTML=`<span style="width:7px;height:7px;border-radius:50%;background:${o.color};flex-shrink:0;display:inline-block;"></span>${o.name}`;
-    b.onclick=()=>setOrigin(o.id);
-    c.appendChild(b);
-  });
-  setOrigin(1);
-}
-function setOrigin(id){
-  S.origin=id;
-  ORGANS.forEach(o=>{
-    const b=document.getElementById(`ob-${o.id}`);
-    if(!b) return;
-    b.style.borderColor='var(--tan)';
-    b.style.background='white';
-    b.style.fontWeight='400';
-  });
-  const sel=document.getElementById(`ob-${id}`);
-  if(sel){ sel.style.borderColor=ORGANS[id].color; sel.style.background='var(--cream)'; sel.style.fontWeight='600'; }
-}
-function initComorbs(){
-  const c=document.getElementById('comorbBtns');
-  COMORBS.forEach(co=>{
-    const b=document.createElement('button');
-    b.id=`cb-${co.id}`;
-    b.style.cssText='background:white;border:1px solid var(--tan);border-radius:3px;padding:4px 8px;font-family:"IBM Plex Mono",monospace;font-size:9px;cursor:pointer;color:var(--muted);transition:all 0.15s;';
-    b.textContent=co.label;
-    b.onclick=()=>{
-      if(activeComorbs.has(co.id)){
-        activeComorbs.delete(co.id);
-        b.style.background='white'; b.style.borderColor='var(--tan)'; b.style.color='var(--muted)';
-      } else {
-        activeComorbs.add(co.id);
-        b.style.background='#fdf5e4'; b.style.borderColor='var(--brown)'; b.style.color='var(--brown)';
-      }
-    };
-    c.appendChild(b);
+    grid.appendChild(card);
   });
 }
-
-// ── DEMO ────────────────────────────────────────
-function loadDemo(){
-  [['sAge',62],['sMeta',14],['sRenal',55],['sInflam',68],['sDiff',35],['sHep',72]].forEach(([id,v])=>{
-    const el=document.getElementById(id); el.value=v; el.dispatchEvent(new Event('input'));
-  });
-  setOrigin(1);
-  ['htn','dm','ckd'].forEach(id=>{
-    if(!activeComorbs.has(id)) document.getElementById(`cb-${id}`)?.click();
-  });
-  document.getElementById('ptName').textContent='J. Morrison';
-  document.getElementById('ptMeta').textContent='M/62 · ID: OMX-0047';
-  document.getElementById('vHR').textContent='94 bpm';
-  document.getElementById('vBP').textContent='152/94';
-  document.getElementById('vTemp').textContent='37.8°C';
-  document.getElementById('vO2').textContent='96%';
-  log('Demo patient loaded — M/62, HTN + T2DM + CKD');
-  runSim();
-}
-
-// ── EXPORT / CLEAR ───────────────────────────────
-function exportPlan(){
-  const cards=document.querySelectorAll('#drugCards > div');
-  let txt=`OmniRx Plan — ${new Date().toISOString()}\n\n`;
-  cards.forEach(c=>{ const n=c.querySelector('div>div>div')?.textContent; if(n) txt+=`• ${n.trim()}\n`; });
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));
-  a.download='omnirx_plan.txt'; a.click();
-}
-function clearAll(){
-  resetSim();
-  document.getElementById('drugCards').innerHTML=`<div style="background:white;border:1px solid var(--tan);border-radius:4px;padding:16px;text-align:center;color:var(--muted);"><div style="font-size:22px;margin-bottom:6px;">⚕</div><div style="font-size:12px;">No plan generated</div></div>`;
-  document.getElementById('safeScore').textContent='—';
-  document.getElementById('safeDesc').textContent='Run simulation to generate plan';
-  document.getElementById('safeArc').style.strokeDashoffset='176';
-  document.getElementById('planTime').textContent='—';
-  document.getElementById('ptName').textContent='— Unloaded —';
-  document.getElementById('ptMeta').textContent='No patient selected';
-  ['vHR','vBP','vTemp','vO2'].forEach(id=>document.getElementById(id).textContent='—');
-  document.getElementById('logEl').innerHTML='Cleared. Ready.';
-}
-
-// ── CLOCK ────────────────────────────────────────
-function updateClock(){ document.getElementById('clockEl').textContent=new Date().toTimeString().slice(0,8); }
-
-// ── INIT ─────────────────────────────────────────
-window.addEventListener('DOMContentLoaded',()=>{
-  resize(); initOrigin(); initComorbs(); initChart();
-  draw(); updateClock(); setInterval(updateClock,1000);
-  setInterval(()=>{ if(!playing) draw(); },100);
-  window.addEventListener('resize',()=>{ resize(); draw(); });
-});
 </script>
 </body>
 </html>
